@@ -62,7 +62,7 @@
           return;
         }
 
-        if (!e.repeat && ['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(code)) {
+        if (!e.repeat && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(code)) {
           const idx = Number(code.replace('Digit', '')) - 1;
           this.game.selectRingByIndex(idx);
           return;
