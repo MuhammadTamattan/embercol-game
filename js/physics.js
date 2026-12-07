@@ -192,6 +192,33 @@
   }
 
   /**
+   * Return Set of all ring IDs belonging to the same coupled gear train as ringId.
+   */
+  function getCoupledGroupIds(rings, ringId) {
+    const result = new Set();
+    if (!rings || !ringId) return result;
+    const map = new Map(rings.map((r) => [r.id, r]));
+    if (!map.has(ringId)) return result;
+
+    const queue = [ringId];
+    result.add(ringId);
+    while (queue.length > 0) {
+      const id = queue.shift();
+      const ring = map.get(id);
+      const neighbors = (ring && ring.coupledTo) || [];
+      for (let i = 0; i < neighbors.length; i++) {
+        const nid = neighbors[i];
+        if (!result.has(nid) && map.has(nid)) {
+          result.add(nid);
+          queue.push(nid);
+        }
+      }
+    }
+    result.delete(ringId);
+    return result;
+  }
+
+  /**
    * Compute deflector blade endpoints and jaw collar stops for a ring.
    */
   function getRingGeometry(ring) {
@@ -630,6 +657,7 @@
     normalizeAngle,
     angleDiff,
     propagateGearRotation,
+    getCoupledGroupIds,
     getRingGeometry,
     getTargetGeometry,
     getDraftSummary,
