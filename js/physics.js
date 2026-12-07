@@ -586,6 +586,43 @@
     };
   }
 
+  /**
+   * Compute unified draft hazard summary across shared or staggered vent timers.
+   */
+  function getDraftSummary(levelState) {
+    if (!levelState || !levelState.drafts || !levelState.drafts.length) {
+      return { hasDrafts: false, state: 'CALM', timer: 0, anyActive: false, anyWarning: false };
+    }
+
+    let anyActive = false;
+    let anyWarning = false;
+    let minActiveRem = Infinity;
+    let minWarnRem = Infinity;
+    let minSafeRem = Infinity;
+
+    for (let i = 0; i < levelState.drafts.length; i++) {
+      const d = levelState.drafts[i];
+      const rem = d.timer != null ? d.timer : (levelState.draftCycle ? levelState.draftCycle.timer : 0);
+      if (d.state === 'ACTIVE') {
+        anyActive = true;
+        if (rem < minActiveRem) minActiveRem = rem;
+      } else if (d.state === 'WARNING') {
+        anyWarning = true;
+        if (rem < minWarnRem) minWarnRem = rem;
+      } else {
+        if (rem < minSafeRem) minSafeRem = rem;
+      }
+    }
+
+    if (anyActive) {
+      return { hasDrafts: true, state: 'ACTIVE', timer: minActiveRem, anyActive, anyWarning };
+    }
+    if (anyWarning) {
+      return { hasDrafts: true, state: 'WARNING', timer: minWarnRem, anyActive, anyWarning };
+    }
+    return { hasDrafts: true, state: 'SAFE', timer: minSafeRem, anyActive, anyWarning };
+  }
+
   global.EmberCollimator = global.EmberCollimator || {};
   global.EmberCollimator.Physics = {
     RAD_TO_DEG,
@@ -595,6 +632,7 @@
     propagateGearRotation,
     getRingGeometry,
     getTargetGeometry,
+    getDraftSummary,
     traceBeam
   };
 })(window);
