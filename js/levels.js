@@ -289,6 +289,162 @@
     };
   }
 
+  function createLevel3() {
+    const emitter = { x: 100, y: 180, angle: 0 };
+    const r1 = { x: 270, y: 180, r: 55 };  // 22T
+    const r2 = { x: 354, y: 292, r: 85 };  // 34T -> dist=hypot(84,112)=140=55+85
+    const r3 = { x: 720, y: 210, r: 70 };  // 28T
+    const r4 = { x: 795, y: 310, r: 55 };  // 22T -> dist=hypot(75,100)=125=70+55
+    const targetPos = { x: 1135, y: 195 };
+
+    const n1Star = computeSolvedNormal(1, 0, r2.x - r1.x, r2.y - r1.y);
+    const n2Star = computeSolvedNormal(r2.x - r1.x, r2.y - r1.y, r3.x - r2.x, r3.y - r2.y);
+    const n3Star = computeSolvedNormal(r3.x - r2.x, r3.y - r2.y, r4.x - r3.x, r4.y - r3.y);
+    const n4Star = computeSolvedNormal(r4.x - r3.x, r4.y - r3.y, targetPos.x - r4.x, targetPos.y - r4.y);
+    const targetFacing = Math.atan2(r4.y - targetPos.y, r4.x - targetPos.x);
+
+    const [r1Init, r2Init] = computeCoupledInitialAngles([n1Star, n2Star], [r1.r, r2.r], -24);
+    const [r3Init, r4Init] = computeCoupledInitialAngles([n3Star, n4Star], [r3.r, r4.r], 21);
+
+    return {
+      id: 3,
+      code: 'LEVEL 3',
+      name: 'THE TWIN CRUCIBLES',
+      objective: 'Balance two coupled gear pairs (≤ 26 px) across staggered drafts',
+      bounds: { minX: 36, minY: 74, maxX: 1244, maxY: 626 },
+      emitter,
+      beamWidth: 72,
+      minBeamWidth: 16,
+      maxBeamWidth: 80,
+      rings: [
+        {
+          id: 'R1',
+          label: 'PAIR A1',
+          x: r1.x,
+          y: r1.y,
+          radius: r1.r,
+          teeth: 22,
+          bladeHalfLen: 46,
+          angle: r1Init,
+          solvedAngle: n1Star,
+          coupledTo: ['R2'],
+          gearGroup: 'TRAIN_A',
+          labelPos: 'top'
+        },
+        {
+          id: 'R2',
+          label: 'PAIR A2',
+          x: r2.x,
+          y: r2.y,
+          radius: r2.r,
+          teeth: 34,
+          bladeHalfLen: 48,
+          angle: r2Init,
+          solvedAngle: n2Star,
+          coupledTo: ['R1'],
+          gearGroup: 'TRAIN_A'
+        },
+        {
+          id: 'R3',
+          label: 'PAIR B1',
+          x: r3.x,
+          y: r3.y,
+          radius: r3.r,
+          teeth: 28,
+          bladeHalfLen: 48,
+          angle: r3Init,
+          solvedAngle: n3Star,
+          coupledTo: ['R4'],
+          gearGroup: 'TRAIN_B',
+          labelPos: 'top'
+        },
+        {
+          id: 'R4',
+          label: 'PAIR B2',
+          x: r4.x,
+          y: r4.y,
+          radius: r4.r,
+          teeth: 22,
+          bladeHalfLen: 46,
+          angle: r4Init,
+          solvedAngle: n4Star,
+          coupledTo: ['R3'],
+          gearGroup: 'TRAIN_B'
+        }
+      ],
+      target: {
+        x: targetPos.x,
+        y: targetPos.y,
+        facingAngle: targetFacing,
+        apertureWidth: 26,
+        angleToleranceDeg: 5.2
+      },
+      obstacles: [
+        { x: 488, y: 365, w: 145, h: 261, kind: 'platform' },
+        { x: 470, y: 74, w: 160, h: 52, kind: 'pipe_bracket' }
+      ],
+      drafts: [
+        {
+          id: 'D1',
+          x: 515,
+          y: 128,
+          w: 88,
+          h: 235,
+          ventX: 559,
+          ventY: 78,
+          state: 'SAFE',
+          phaseTime: 0,
+          timer: 7.0,
+          cycle: { safeDuration: 7.0, warningDuration: 3.0, activeDuration: 3.5 }
+        },
+        {
+          id: 'D2',
+          x: 925,
+          y: 80,
+          w: 88,
+          h: 350,
+          ventX: 969,
+          ventY: 78,
+          state: 'SAFE',
+          phaseTime: 0,
+          timer: 11.5,
+          cycle: { safeDuration: 7.0, warningDuration: 3.0, activeDuration: 3.5 }
+        }
+      ],
+      draftCycle: null,
+      decor: {
+        furnaces: [
+          { x: 145, y: 545, w: 145, h: 124, intensity: 0.95 },
+          { x: 750, y: 545, w: 155, h: 128, intensity: 1.0 },
+          { x: 1120, y: 545, w: 145, h: 124, intensity: 0.9 }
+        ],
+        bellows: [
+          { x: 255, y: 558, scale: 0.9, dir: -1 },
+          { x: 1005, y: 558, scale: 0.9, dir: 1 }
+        ],
+        bgGears: [
+          { x: 175, y: 118, r: 42, teeth: 16, speed: 0.28 },
+          { x: 560, y: 455, r: 50, teeth: 18, speed: -0.22 },
+          { x: 1045, y: 375, r: 48, teeth: 18, speed: 0.25 }
+        ],
+        chains: [
+          { x: 425, len: 95 },
+          { x: 665, len: 105 },
+          { x: 875, len: 98 }
+        ],
+        charcoalPiles: [
+          { x: 355, y: 624, w: 135 },
+          { x: 915, y: 624, w: 130 }
+        ],
+        pipes: [
+          { x1: 36, y1: 105, x2: 470, y2: 105 },
+          { x1: 630, y1: 105, x2: 910, y2: 105 },
+          { x1: 633, y1: 588, x2: 1244, y2: 588 }
+        ]
+      }
+    };
+  }
+
   function createLevel(levelId) {
     if (levelId === 2) return createLevel2();
     return createLevel1();
