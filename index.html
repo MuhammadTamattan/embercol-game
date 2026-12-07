@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Ember Collimator (G1582) — The Art of Precision</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/emblem.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-shell" class="game-shell">
+    <!-- Responsive 16:9 Forge Stage -->
+    <div id="stage-frame" class="stage-frame">
+      <canvas id="game-canvas" width="1280" height="720" aria-label="Ember Collimator Game Canvas"></canvas>
+
+      <!-- IN-GAME HUD (visible during PLAYING / PAUSED / COMPLETE) -->
+      <div id="hud-layer" class="hud-layer hidden">
+        <!-- Top Forge Status Bar -->
+        <header class="hud-top-bar">
+          <div class="hud-plate hud-level-block">
+            <span class="hud-label">CHAMBER</span>
+            <strong id="hud-level-name" class="hud-value">LEVEL 1</strong>
+            <span id="hud-objective" class="hud-subtext">Align parallel rays into aperture</span>
+          </div>
+
+          <div class="hud-plate hud-ring-block">
+            <span class="hud-label">SELECTED RING</span>
+            <strong id="hud-selected-ring" class="hud-value">RING 1</strong>
+            <span id="hud-ring-angle" class="hud-subtext">0.0°</span>
+          </div>
+
+          <div class="hud-plate hud-width-block">
+            <div class="hud-width-head">
+              <span class="hud-label">BEAM WIDTH</span>
+              <strong id="hud-beam-width" class="hud-value">64 px</strong>
+            </div>
+            <div class="width-meter-track" aria-hidden="true">
+              <div id="hud-width-fill" class="width-meter-fill"></div>
+              <div id="hud-aperture-marker" class="width-aperture-marker" title="Target Aperture Width"></div>
+            </div>
+          </div>
+
+          <div class="hud-plate hud-draft-block">
+            <span class="hud-label">DRAFT STATUS</span>
+            <strong id="hud-draft-status" class="hud-value status-safe">CALM AIR</strong>
+            <span id="hud-draft-timer" class="hud-subtext">No active drafts</span>
+          </div>
+
+          <div class="hud-plate hud-stats-block">
+            <span class="hud-label">FORGE CLOCK</span>
+            <strong id="hud-timer" class="hud-value">00:00</strong>
+            <span id="hud-attempts" class="hud-subtext">Tests: 0 · Adj: 0</span>
+          </div>
+        </header>
+
+        <!-- Center-Top Diegetic Feedback Banner -->
+        <div id="hud-feedback-banner" class="hud-feedback-banner" role="status" aria-live="polite">
+          <span class="feedback-pip"></span>
+          <span id="hud-puzzle-status">SELECT A COLLIMATOR RING TO BEGIN</span>
+        </div>
+
+        <!-- Draft Warning Alert Ribbon (Level 2) -->
+        <div id="draft-warning-banner" class="draft-warning-banner hidden" role="alert">
+          <span class="warning-icon">&#9888;</span>
+          <span id="draft-warning-text">WARNING: CHARCOAL DRAFT APPROACHING</span>
+        </div>
+
+        <!-- Bottom Mechanical Control Deck -->
+        <footer class="hud-bottom-bar">
+          <div class="control-group">
+            <button id="btn-rotate-ccw" class="forge-btn control-btn" type="button" title="Rotate Counterclockwise (A)">
+              <span class="btn-icon">&#8634;</span>
+              <span class="btn-text">ROTATE CCW</span>
+              <kbd>A</kbd>
+            </button>
+            <button id="btn-rotate-cw" class="forge-btn control-btn" type="button" title="Rotate Clockwise (D)">
+              <span class="btn-icon">&#8635;</span>
+              <span class="btn-text">ROTATE CW</span>
+              <kbd>D</kbd>
+            </button>
+          </div>
+
+          <div class="control-group">
+            <button id="btn-narrow-beam" class="forge-btn control-btn" type="button" title="Narrow Beam (W)">
+              <span class="btn-icon">&#8676;&#8677;</span>
+              <span class="btn-text">NARROW</span>
+              <kbd>W</kbd>
+            </button>
+            <button id="btn-widen-beam" class="forge-btn control-btn" type="button" title="Widen Beam (S)">
+              <span class="btn-icon">&#8677;&#8676;</span>
+              <span class="btn-text">WIDEN</span>
+              <kbd>S</kbd>
+            </button>
+          </div>
+
+          <div class="control-group control-primary">
+            <button id="btn-test-beam" class="forge-btn primary-fire-btn" type="button" title="Activate / Test Particle Beam (SPACE)">
+              <span class="btn-icon">&#9733;</span>
+              <span class="btn-text">TEST BEAM</span>
+              <kbd>SPACE</kbd>
+            </button>
+          </div>
+
+          <div class="control-group control-utility">
+            <button id="btn-audio-toggle" class="forge-btn icon-only-btn" type="button" title="Toggle Sound">
+              <span id="hud-audio-icon" class="btn-icon">&#128266;</span>
+            </button>
+            <button id="btn-restart" class="forge-btn util-btn" type="button" title="Restart Level (R)">
+              <span class="btn-icon">&#10226;</span>
+              <span class="btn-text">RESTART</span>
+              <kbd>R</kbd>
+            </button>
+            <button id="btn-pause" class="forge-btn util-btn" type="button" title="Pause Game (ESC)">
+              <span class="btn-icon">&#10074;&#10074;</span>
+              <span class="btn-text">PAUSE</span>
+              <kbd>ESC</kbd>
+            </button>
+          </div>
+        </footer>
+      </div>
+
+      <!-- MAIN MENU OVERLAY -->
+      <section id="screen-main-menu" class="overlay-screen active" aria-label="Main Menu">
+        <div class="menu-card main-menu-card">
+          <div class="brand-emblem-row">
+            <img src="assets/images/emblem.svg" alt="Ember Collimator Emblem" class="brand-emblem">
+            <span class="game-id-tag">CHAMBER ARCHIVE · G1582</span>
+          </div>
+          <h1 class="game-title">EMBER COLLIMATOR</h1>
+          <p class="game-subtitle">THE ART OF PRECISION</p>
+          <p class="game-lore">
+            Channel cinder-hearth particle beams through bronze collimator rings, balance coupled gear trains,
+            and align parallel rays before dying charcoal drafts scatter the forge.
+          </p>
+
+          <nav class="menu-button-stack" aria-label="Main Navigation">
+            <button id="menu-play-btn" class="forge-btn menu-btn menu-btn-primary" type="button">PLAY GAME</button>
+            <button id="menu-levels-btn" class="forge-btn menu-btn" type="button">LEVEL SELECTION</button>
+            <button id="menu-howto-btn" class="forge-btn menu-btn" type="button">HOW TO PLAY</button>
+            <button id="menu-settings-btn" class="forge-btn menu-btn" type="button">SETTINGS</button>
+            <button id="menu-credits-btn" class="forge-btn menu-btn" type="button">CREDITS</button>
+          </nav>
+        </div>
+      </section>
+
+      <!-- LEVEL SELECTION OVERLAY -->
+      <section id="screen-level-select" class="overlay-screen" aria-label="Level Selection">
+        <div class="menu-card wide-card">
+          <div class="modal-header">
+            <h2>BELLOWS CHAMBERS</h2>
+            <span class="modal-tag">SELECT ALIGNMENT TRIAL</span>
+          </div>
+
+          <div class="level-cards-grid">
+            <article id="card-level-1" class="level-card unlocked">
+              <div class="level-card-top">
+                <span class="level-badge">LEVEL 1</span>
+                <span id="level-1-status-badge" class="unlock-badge unlocked">UNLOCKED</span>
+              </div>
+              <h3>THE FIRST ALIGNMENT</h3>
+              <p>
+                A single-screen bellows hearth. Master rotating dual collimator rings, narrowing the
+                parallel particle beam, and locking cleanly into the target aperture.
+              </p>
+              <ul class="level-meta-list">
+                <li><strong>Nodes:</strong> 2 Independent Collimators</li>
+                <li><strong>Target Aperture:</strong> 36 px</li>
+                <li><strong>Hazards:</strong> Calm Air (No Drafts)</li>
+              </ul>
+              <div id="level-1-best" class="level-best-stats">Best: Not completed</div>
+              <button id="select-level-1-btn" class="forge-btn menu-btn menu-btn-primary" type="button">ENTER CHAMBER 1</button>
+            </article>
+
+            <article id="card-level-2" class="level-card locked">
+              <div class="level-card-top">
+                <span class="level-badge">LEVEL 2</span>
+                <span id="level-2-status-badge" class="unlock-badge locked">LOCKED</span>
+              </div>
+              <h3>THE BELLOWS OF CINDERS</h3>
+              <p>
+                A multi-node furnace vault featuring a 3-gear coupled collimator train (&omega;&#8321;R&#8321; = &minus;&omega;&#8322;R&#8322;),
+                precision trim alignment, and periodic dying charcoal drafts.
+              </p>
+              <ul class="level-meta-list">
+                <li><strong>Nodes:</strong> 3 Coupled Gears + 1 Trim Ring</li>
+                <li><strong>Target Aperture:</strong> 28 px</li>
+                <li><strong>Hazards:</strong> Periodic Charcoal Drafts</li>
+              </ul>
+              <div id="level-2-best" class="level-best-stats">Complete Level 1 to unlock</div>
+              <button id="select-level-2-btn" class="forge-btn menu-btn" type="button" disabled>LOCKED</button>
+            </article>
+          </div>
+
+          <div class="modal-footer">
+            <button id="levels-back-btn" class="forge-btn menu-btn" type="button">BACK TO MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- HOW TO PLAY OVERLAY -->
+      <section id="screen-how-to-play" class="overlay-screen" aria-label="How to Play">
+        <div class="menu-card wide-card">
+          <div class="modal-header">
+            <h2>SMITH&rsquo;S MANUAL</h2>
+            <span class="modal-tag">COLLIMATOR OPERATION</span>
+          </div>
+
+          <div class="howto-grid">
+            <div class="howto-panel">
+              <h3>CORE MECHANICS</h3>
+              <ul>
+                <li><strong>Select &amp; Rotate Rings:</strong> Click any collimator ring (or press <kbd>1</kbd>–<kbd>4</kbd> / <kbd>Tab</kbd>), then rotate its internal cinder-hearth mirror with <kbd>A</kbd> / <kbd>D</kbd> (hold <kbd>Shift</kbd> for fine tuning).</li>
+                <li><strong>Narrow the Beam:</strong> Press <kbd>W</kbd> to narrow or <kbd>S</kbd> to widen the parallel particle rays. The full beam width must fit inside the Target Aperture jaws.</li>
+                <li><strong>Coupled Gears (Level 2):</strong> Meshed rings obey <code>&omega;&#8321; &times; R&#8321; = &minus;&omega;&#8322; &times; R&#8322;</code>. Turning one gear rotates connected neighbors in inverse ratio and opposite direction.</li>
+                <li><strong>Charcoal Drafts (Level 2):</strong> Watch the draft vent warning. Active green-grey smoke scatters particle beams—time your test shot for clear air!</li>
+              </ul>
+            </div>
+
+            <div class="howto-panel">
+              <h3>CONTROLS</h3>
+              <div class="controls-table">
+                <div><kbd>Click Ring</kbd><span>Select collimator node</span></div>
+                <div><kbd>A</kbd> / <kbd>D</kbd><span>Rotate CCW / CW</span></div>
+                <div><kbd>Shift</kbd> + <kbd>A</kbd>/<kbd>D</kbd><span>Precision micro-rotation</span></div>
+                <div><kbd>W</kbd> / <kbd>S</kbd><span>Narrow / Widen beam</span></div>
+                <div><kbd>SPACE</kbd><span>Activate &amp; test beam</span></div>
+                <div><kbd>R</kbd><span>Restart current level</span></div>
+                <div><kbd>ESC</kbd><span>Pause or resume</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button id="howto-back-btn" class="forge-btn menu-btn menu-btn-primary" type="button">UNDERSTOOD</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS OVERLAY -->
+      <section id="screen-settings" class="overlay-screen" aria-label="Settings">
+        <div class="menu-card settings-card">
+          <div class="modal-header">
+            <h2>FORGE SETTINGS</h2>
+            <span class="modal-tag">AUDIO &amp; VISUALS</span>
+          </div>
+
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>
+                <strong>Sound Effects</strong>
+                <small>Gears, bellows, beam surge &amp; chimes</small>
+              </span>
+              <input id="setting-sfx" type="checkbox" checked>
+            </label>
+
+            <label class="setting-row">
+              <span>
+                <strong>Blacksmith Ambience</strong>
+                <small>Furnace fire rumble &amp; forge drone</small>
+              </span>
+              <input id="setting-music" type="checkbox" checked>
+            </label>
+
+            <label class="setting-row">
+              <span>
+                <strong>Animation Quality</strong>
+                <small>Particle density &amp; atmospheric embers</small>
+              </span>
+              <select id="setting-quality" class="forge-select">
+                <option value="high">High (Competition)</option>
+                <option value="medium">Medium (Balanced)</option>
+                <option value="low">Low (Performance)</option>
+              </select>
+            </label>
+
+            <div class="setting-row setting-info-row">
+              <span>
+                <strong>Reset Saved Progress</strong>
+                <small>Clear unlocked levels and best scores</small>
+              </span>
+              <button id="btn-reset-progress" class="forge-btn danger-btn" type="button">RESET DATA</button>
+            </div>
+          </div>
+
+          <div class="controls-mini-ref">
+            <strong>Quick Keys:</strong> <kbd>A</kbd>/<kbd>D</kbd> Rotate &middot; <kbd>W</kbd>/<kbd>S</kbd> Width &middot; <kbd>SPACE</kbd> Test &middot; <kbd>R</kbd> Restart &middot; <kbd>ESC</kbd> Pause
+          </div>
+
+          <div class="modal-footer">
+            <button id="settings-back-btn" class="forge-btn menu-btn menu-btn-primary" type="button">SAVE &amp; CLOSE</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CREDITS OVERLAY -->
+      <section id="screen-credits" class="overlay-screen" aria-label="Credits">
+        <div class="menu-card settings-card">
+          <div class="modal-header">
+            <h2>CREDITS</h2>
+            <span class="modal-tag">EMBER COLLIMATOR · G1582</span>
+          </div>
+
+          <div class="credits-body">
+            <p><strong>EMBER COLLIMATOR</strong> — Competition Edition</p>
+            <p>Genre: Hard Mechanical &amp; Optical Puzzle</p>
+            <p>Core Mechanic: Cinder-Hearth Collimator &amp; Coupled Gear Kinematics</p>
+            <hr class="forge-divider">
+            <p class="credits-small">
+              Built with pure HTML5 Canvas, CSS3, ES6+ JavaScript, procedural 2D blacksmith art,
+              geometric parallel-ray tracing, and synthesized Web Audio forge acoustics.
+            </p>
+          </div>
+
+          <div class="modal-footer">
+            <button id="credits-back-btn" class="forge-btn menu-btn menu-btn-primary" type="button">BACK</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAUSE OVERLAY -->
+      <section id="screen-paused" class="overlay-screen" aria-label="Game Paused">
+        <div class="menu-card pause-card">
+          <div class="modal-header">
+            <h2>FORGE PAUSED</h2>
+            <span class="modal-tag">BELLOWS HELD</span>
+          </div>
+          <div class="menu-button-stack">
+            <button id="pause-resume-btn" class="forge-btn menu-btn menu-btn-primary" type="button">RESUME</button>
+            <button id="pause-restart-btn" class="forge-btn menu-btn" type="button">RESTART LEVEL</button>
+            <button id="pause-settings-btn" class="forge-btn menu-btn" type="button">SETTINGS</button>
+            <button id="pause-menu-btn" class="forge-btn menu-btn" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- LEVEL 1 COMPLETE OVERLAY -->
+      <section id="screen-level-complete" class="overlay-screen" aria-label="Level Complete">
+        <div class="menu-card victory-card">
+          <div class="victory-crest">&#9733;</div>
+          <h2 id="lc-title">LEVEL 1 COMPLETE</h2>
+          <p id="lc-subtitle" class="victory-sub">THE FIRST ALIGNMENT ACHIEVED.</p>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span>COMPLETION TIME</span>
+              <strong id="lc-time">00:00</strong>
+            </div>
+            <div class="stat-box">
+              <span>BEAM TESTS</span>
+              <strong id="lc-tests">1</strong>
+            </div>
+            <div class="stat-box">
+              <span>ADJUSTMENTS</span>
+              <strong id="lc-adjustments">0</strong>
+            </div>
+            <div class="stat-box">
+              <span>EFFICIENCY</span>
+              <strong id="lc-efficiency">100%</strong>
+            </div>
+          </div>
+
+          <div class="menu-button-stack">
+            <button id="lc-continue-btn" class="forge-btn menu-btn menu-btn-primary" type="button">CONTINUE TO LEVEL 2</button>
+            <button id="lc-restart-btn" class="forge-btn menu-btn" type="button">REPLAY LEVEL 1</button>
+            <button id="lc-menu-btn" class="forge-btn menu-btn" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME COMPLETE (LEVEL 2) OVERLAY -->
+      <section id="screen-game-complete" class="overlay-screen" aria-label="Game Complete">
+        <div class="menu-card victory-card">
+          <div class="victory-crest grand-crest">&#10022;</div>
+          <h2>LEVEL 2 COMPLETE</h2>
+          <p class="victory-sub">THE BELLOWS HAVE BEEN MASTERED. CONGRATULATIONS!</p>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span>CHAMBER 2 TIME</span>
+              <strong id="gc-time">00:00</strong>
+            </div>
+            <div class="stat-box">
+              <span>BEAM TESTS</span>
+              <strong id="gc-tests">1</strong>
+            </div>
+            <div class="stat-box">
+              <span>ADJUSTMENTS</span>
+              <strong id="gc-adjustments">0</strong>
+            </div>
+            <div class="stat-box">
+              <span>MASTER SCORE</span>
+              <strong id="gc-efficiency">100%</strong>
+            </div>
+          </div>
+
+          <div class="menu-button-stack">
+            <button id="gc-replay-btn" class="forge-btn menu-btn menu-btn-primary" type="button">REPLAY LEVEL 2</button>
+            <button id="gc-levels-btn" class="forge-btn menu-btn" type="button">LEVEL SELECTION</button>
+            <button id="gc-menu-btn" class="forge-btn menu-btn" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Modular ES6 Game Scripts -->
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/particles.js"></script>
+  <script defer src="js/physics.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/controls.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
+

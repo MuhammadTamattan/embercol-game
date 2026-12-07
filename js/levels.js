@@ -1,0 +1,289 @@
+/* ==========================================================================
+   EMBER COLLIMATOR (G1582) — Level Configurations & Blacksmith Room Layouts
+   Defines Level 1 (The First Alignment) and Level 2 (The Bellows of Cinders).
+   ========================================================================== */
+(function (global) {
+  'use strict';
+
+  const DEG_TO_RAD = Math.PI / 180;
+
+  function computeSolvedNormal(inDx, inDy, outDx, outDy) {
+    const inLen = Math.hypot(inDx, inDy) || 1;
+    const outLen = Math.hypot(outDx, outDy) || 1;
+    const ix = inDx / inLen;
+    const iy = inDy / inLen;
+    const ox = outDx / outLen;
+    const oy = outDy / outLen;
+    return Math.atan2(oy - iy, ox - ix);
+  }
+
+  function createLevel1() {
+    const emitter = { x: 110, y: 200, angle: 0 };
+    const r1 = { x: 380, y: 200 };
+    const r2 = { x: 470, y: 480 };
+    const targetPos = { x: 1020, y: 250 };
+
+    const n1Star = computeSolvedNormal(1, 0, r2.x - r1.x, r2.y - r1.y);
+    const n2Star = computeSolvedNormal(r2.x - r1.x, r2.y - r1.y, targetPos.x - r2.x, targetPos.y - r2.y);
+    const targetFacing = Math.atan2(r2.y - targetPos.y, r2.x - targetPos.x);
+
+    return {
+      id: 1,
+      code: 'LEVEL 1',
+      name: 'THE FIRST ALIGNMENT',
+      objective: 'Rotate both rings & narrow beam into aperture (≤ 36 px)',
+      bounds: { minX: 36, minY: 74, maxX: 1244, maxY: 626 },
+      emitter,
+      beamWidth: 64,
+      minBeamWidth: 16,
+      maxBeamWidth: 80,
+      rings: [
+        {
+          id: 'R1',
+          label: 'RING 1',
+          x: r1.x,
+          y: r1.y,
+          radius: 62,
+          teeth: 24,
+          bladeHalfLen: 48,
+          angle: n1Star - 22 * DEG_TO_RAD,
+          solvedAngle: n1Star,
+          coupledTo: [],
+          gearGroup: null
+        },
+        {
+          id: 'R2',
+          label: 'RING 2',
+          x: r2.x,
+          y: r2.y,
+          radius: 62,
+          teeth: 24,
+          bladeHalfLen: 48,
+          angle: n2Star + 24 * DEG_TO_RAD,
+          solvedAngle: n2Star,
+          coupledTo: [],
+          gearGroup: null
+        }
+      ],
+      target: {
+        x: targetPos.x,
+        y: targetPos.y,
+        facingAngle: targetFacing,
+        apertureWidth: 36,
+        angleToleranceDeg: 6.5
+      },
+      obstacles: [
+        { x: 640, y: 558, w: 230, h: 68, kind: 'platform' },
+        { x: 620, y: 92, w: 150, h: 34, kind: 'pipe_bracket' }
+      ],
+      drafts: [],
+      draftCycle: null,
+      decor: {
+        furnaces: [
+          { x: 205, y: 545, w: 150, h: 130, intensity: 0.9 },
+          { x: 1030, y: 545, w: 145, h: 128, intensity: 0.8 }
+        ],
+        bellows: [
+          { x: 100, y: 545, scale: 0.95, dir: 1 }
+        ],
+        bgGears: [
+          { x: 185, y: 125, r: 42, teeth: 16, speed: 0.25 },
+          { x: 760, y: 185, r: 50, teeth: 18, speed: -0.22 },
+          { x: 1120, y: 150, r: 46, teeth: 16, speed: 0.2 }
+        ],
+        chains: [
+          { x: 280, len: 105 },
+          { x: 560, len: 92 },
+          { x: 925, len: 108 }
+        ],
+        charcoalPiles: [
+          { x: 325, y: 624, w: 115 },
+          { x: 910, y: 624, w: 120 }
+        ],
+        pipes: [
+          { x1: 36, y1: 115, x2: 520, y2: 115 },
+          { x1: 820, y1: 115, x2: 1244, y2: 115 },
+          { x1: 870, y1: 590, x2: 1244, y2: 590 }
+        ]
+      }
+    };
+  }
+
+  function createLevel2() {
+    const emitter = { x: 105, y: 200, angle: 0 };
+    const r1 = { x: 290, y: 200, r: 60 };  // 24 teeth (module 2.5)
+    const r2 = { x: 380, y: 320, r: 90 };  // 36 teeth -> dist(R1,R2)=hypot(90,120)=150=60+90
+    const r3 = { x: 508, y: 224, r: 70 };  // 28 teeth -> dist(R2,R3)=hypot(128,-96)=160=90+70
+    const r4 = { x: 850, y: 460, r: 58 };  // Independent precision trim ring
+    const targetPos = { x: 1135, y: 225 };
+
+    const n1Star = computeSolvedNormal(1, 0, r2.x - r1.x, r2.y - r1.y);
+    const n2Star = computeSolvedNormal(r2.x - r1.x, r2.y - r1.y, r3.x - r2.x, r3.y - r2.y);
+    const n3Star = computeSolvedNormal(r3.x - r2.x, r3.y - r2.y, r4.x - r3.x, r4.y - r3.y);
+    const n4Star = computeSolvedNormal(r4.x - r3.x, r4.y - r3.y, targetPos.x - r4.x, targetPos.y - r4.y);
+    const targetFacing = Math.atan2(r4.y - targetPos.y, r4.x - targetPos.x);
+
+    // Perturb coupled gear train by exact gear-ratio manifold offset (-27 deg on R1)
+    const offsetDeg = -27;
+    const offsetRad = offsetDeg * DEG_TO_RAD;
+    const r1Init = n1Star + offsetRad;
+    const r2Init = n2Star - offsetRad * (r1.r / r2.r);
+    const r3Init = n3Star + offsetRad * (r1.r / r3.r);
+    const r4Init = n4Star + 24 * DEG_TO_RAD;
+
+    return {
+      id: 2,
+      code: 'LEVEL 2',
+      name: 'THE BELLOWS OF CINDERS',
+      objective: 'Align coupled gear train + trim ring, narrow ≤ 28 px, avoid drafts',
+      bounds: { minX: 36, minY: 74, maxX: 1244, maxY: 626 },
+      emitter,
+      beamWidth: 68,
+      minBeamWidth: 16,
+      maxBeamWidth: 80,
+      rings: [
+        {
+          id: 'R1',
+          label: 'GEAR 1',
+          x: r1.x,
+          y: r1.y,
+          radius: r1.r,
+          teeth: 24,
+          bladeHalfLen: 46,
+          angle: r1Init,
+          solvedAngle: n1Star,
+          coupledTo: ['R2'],
+          gearGroup: 'TRAIN_A',
+          labelPos: 'top'
+        },
+        {
+          id: 'R2',
+          label: 'GEAR 2',
+          x: r2.x,
+          y: r2.y,
+          radius: r2.r,
+          teeth: 36,
+          bladeHalfLen: 50,
+          angle: r2Init,
+          solvedAngle: n2Star,
+          coupledTo: ['R1', 'R3'],
+          gearGroup: 'TRAIN_A'
+        },
+        {
+          id: 'R3',
+          label: 'GEAR 3',
+          x: r3.x,
+          y: r3.y,
+          radius: r3.r,
+          teeth: 28,
+          bladeHalfLen: 48,
+          angle: r3Init,
+          solvedAngle: n3Star,
+          coupledTo: ['R2'],
+          gearGroup: 'TRAIN_A'
+        },
+        {
+          id: 'R4',
+          label: 'RING 4',
+          x: r4.x,
+          y: r4.y,
+          radius: r4.r,
+          teeth: 24,
+          bladeHalfLen: 46,
+          angle: r4Init,
+          solvedAngle: n4Star,
+          coupledTo: [],
+          gearGroup: null
+        }
+      ],
+      target: {
+        x: targetPos.x,
+        y: targetPos.y,
+        facingAngle: targetFacing,
+        apertureWidth: 28,
+        angleToleranceDeg: 5.5
+      },
+      obstacles: [
+        { x: 160, y: 470, w: 150, h: 156, kind: 'platform' },
+        { x: 560, y: 535, w: 190, h: 91, kind: 'platform' }
+      ],
+      drafts: [
+        {
+          id: 'D1',
+          x: 645,
+          y: 82,
+          w: 94,
+          h: 452,
+          ventX: 692,
+          ventY: 78,
+          state: 'SAFE',
+          phaseTime: 0
+        },
+        {
+          id: 'D2',
+          x: 965,
+          y: 82,
+          w: 94,
+          h: 538,
+          ventX: 1012,
+          ventY: 78,
+          state: 'SAFE',
+          phaseTime: 0
+        }
+      ],
+      draftCycle: {
+        safeDuration: 7.5,
+        warningDuration: 3.5,
+        activeDuration: 4.0,
+        state: 'SAFE',
+        timer: 7.5
+      },
+      decor: {
+        furnaces: [
+          { x: 115, y: 548, w: 145, h: 120, intensity: 1.0 },
+          { x: 475, y: 548, w: 165, h: 128, intensity: 1.0 },
+          { x: 1110, y: 545, w: 155, h: 128, intensity: 0.95 }
+        ],
+        bellows: [
+          { x: 220, y: 446, scale: 0.9, dir: -1 },
+          { x: 1005, y: 558, scale: 0.9, dir: 1 }
+        ],
+        bgGears: [
+          { x: 170, y: 125, r: 44, teeth: 16, speed: 0.3 },
+          { x: 425, y: 122, r: 36, teeth: 14, speed: -0.38 },
+          { x: 850, y: 145, r: 54, teeth: 20, speed: 0.22 },
+          { x: 928, y: 535, r: 42, teeth: 16, speed: -0.32 }
+        ],
+        chains: [
+          { x: 235, len: 105 },
+          { x: 595, len: 90 },
+          { x: 785, len: 125 },
+          { x: 1085, len: 95 }
+        ],
+        charcoalPiles: [
+          { x: 350, y: 624, w: 135 },
+          { x: 765, y: 624, w: 145 },
+          { x: 1020, y: 624, w: 115 }
+        ],
+        pipes: [
+          { x1: 36, y1: 110, x2: 590, y2: 110 },
+          { x1: 745, y1: 110, x2: 955, y2: 110 },
+          { x1: 310, y1: 585, x2: 560, y2: 585 }
+        ]
+      }
+    };
+  }
+
+  function createLevel(levelId) {
+    if (levelId === 2) return createLevel2();
+    return createLevel1();
+  }
+
+  global.EmberCollimator = global.EmberCollimator || {};
+  global.EmberCollimator.Levels = {
+    createLevel,
+    createLevel1,
+    createLevel2
+  };
+})(window);
+
