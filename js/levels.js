@@ -6,6 +6,7 @@
   'use strict';
 
   const DEG_TO_RAD = Math.PI / 180;
+  const LEVEL_COUNT = 5;
 
   function computeSolvedNormal(inDx, inDy, outDx, outDy) {
     const inLen = Math.hypot(inDx, inDy) || 1;
@@ -15,6 +16,20 @@
     const ox = outDx / outLen;
     const oy = outDy / outLen;
     return Math.atan2(oy - iy, ox - ix);
+  }
+
+  /**
+   * Compute initial angles for a linear meshed gear chain [r0, r1, ...]
+   * shifted from solvedAngles along the exact w1*R1 = -w2*R2 manifold.
+   */
+  function computeCoupledInitialAngles(solvedAngles, radii, firstOffsetDeg) {
+    const result = [solvedAngles[0] + firstOffsetDeg * DEG_TO_RAD];
+    let deltaRad = firstOffsetDeg * DEG_TO_RAD;
+    for (let i = 1; i < solvedAngles.length; i++) {
+      deltaRad = -deltaRad * (radii[i - 1] / radii[i]);
+      result.push(solvedAngles[i] + deltaRad);
+    }
+    return result;
   }
 
   function createLevel1() {
