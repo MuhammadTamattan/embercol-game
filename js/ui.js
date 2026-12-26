@@ -57,7 +57,10 @@
         unlockedLevel: 1,
         bestStats: {
           1: null,
-          2: null
+          2: null,
+          3: null,
+          4: null,
+          5: null
         },
         settings: {
           sfx: true,
@@ -74,8 +77,8 @@
         if (!raw) return fallback;
         const parsed = JSON.parse(raw);
         return {
-          unlockedLevel: Math.max(1, Math.min(2, Number(parsed.unlockedLevel) || 1)),
-          bestStats: Object.assign({ 1: null, 2: null }, parsed.bestStats || {}),
+          unlockedLevel: Math.max(1, Math.min(5, Number(parsed.unlockedLevel) || 1)),
+          bestStats: Object.assign({ 1: null, 2: null, 3: null, 4: null, 5: null }, parsed.bestStats || {}),
           settings: Object.assign(fallback.settings, parsed.settings || {})
         };
       } catch (err) {
@@ -115,15 +118,8 @@
         game.setState('CREDITS');
       });
 
-      // Level Select
-      document.getElementById('select-level-1-btn').addEventListener('click', () => {
-        game.startLevel(1);
-      });
-      document.getElementById('select-level-2-btn').addEventListener('click', () => {
-        if (this.saveData.unlockedLevel >= 2) {
-          game.startLevel(2);
-        }
-      });
+      // Level Select (dynamic 5-level builder + click delegation)
+      this._renderLevelCards(game);
       document.getElementById('levels-back-btn').addEventListener('click', () => {
         game.setState('MAIN_MENU');
       });
@@ -213,20 +209,21 @@
         game.setState('MAIN_MENU');
       });
 
-      // Level 1 Complete
+      // Level Complete (Levels 1-4)
       document.getElementById('lc-continue-btn').addEventListener('click', () => {
-        game.startLevel(2);
+        const nextId = Math.min(5, (game.lastCompletedLevelId || 1) + 1);
+        game.startLevel(nextId);
       });
       document.getElementById('lc-restart-btn').addEventListener('click', () => {
-        game.startLevel(1);
+        game.startLevel(game.lastCompletedLevelId || 1);
       });
       document.getElementById('lc-menu-btn').addEventListener('click', () => {
         game.setState('MAIN_MENU');
       });
 
-      // Game Complete (Level 2)
+      // Game Complete (Level 5)
       document.getElementById('gc-replay-btn').addEventListener('click', () => {
-        game.startLevel(2);
+        game.startLevel(5);
       });
       document.getElementById('gc-levels-btn').addEventListener('click', () => {
         game.setState('LEVEL_SELECT');
@@ -237,6 +234,42 @@
 
       this.refreshLevelSelect();
       this.updateAudioIcon();
+    }
+
+    _renderLevelCards(game) {
+      const grid = document.getElementById('level-cards-grid');
+      if (!grid) return;
+      const metaList = (global.EmberCollimator.Levels && global.EmberCollimator.Levels.LEVEL_META) || [];
+      grid.innerHTML = '';
+
+      metaList.forEach((meta) => {
+        const card = document.createElement('article');
+        card.id = `card-level-${meta.id}`;
+        card.className = 'level-card locked';
+        card.innerHTML = `
+          <div class="level-card-top">
+            <span class="level-badge">LEVEL ${meta.id}</span>
+            <span id="level-${meta.id}-status-badge" class="unlock-badge locked">LOCKED</span>
+          </div>
+          <h3>${meta.title}</h3>
+          <p>${meta.desc}</p>
+          <ul class="level-meta-list">
+            <li><strong>Nodes:</strong> ${meta.nodes}</li>
+            <li><strong>Target Aperture:</strong> ${meta.aperture}</li>
+            <li><strong>Hazards:</strong> ${meta.hazards}</li>
+          </ul>
+          <div id="level-${meta.id}-best" class="level-best-stats">Complete Level ${meta.id - 1} to unlock</div>
+          <button id="select-level-${meta.id}-btn" class="forge-btn menu-btn" type="button" disabled>LOCKED</button>
+        `;
+        grid.appendChild(card);
+
+        const btn = card.querySelector(`#select-level-${meta.id}-btn`);
+        btn.addEventListener('click', () => {
+          if (this.saveData.unlockedLevel >= meta.id) {
+            game.startLevel(meta.id);
+          }
+        });
+      });
     }
 
     showScreen(stateName) {
@@ -257,48 +290,46 @@
     }
 
     refreshLevelSelect() {
-      const lvl2Unlocked = this.saveData.unlockedLevel >= 2;
-      const card2 = document.getElementById('card-level-2');
-      const badge2 = document.getElementById('level-2-status-badge');
-      const btn2 = document.getElementById('select-level-2-btn');
-      const best1El = document.getElementById('level-1-best');
-      const best2El = document.getElementById('level-2-best');
+      const metaList = (global.EmberCollimator.Levels && global.EmberCollimator.Levels.LEVEL_META) || [];
+      metaList.forEach((meta) => {
+        const id = meta.id;
+        const unlocked = this.saveData.unlockedLevel >= id;
+        const card = document.getElementById(`card-level-${id}`);
+        const badge = document.getElementById(`level-${id}-status-badge`);
+        const btn = document.getElementById(`select-level-${id}-btn`);
+        const bestEl = document.getElementById(`level-${id}-best`);
+        if (!card || !badge || !btn || !bestEl) return;
 
-      const best1 = this.saveData.bestStats[1];
-      best1El.textContent = best1
-        ? `Best: ${formatTime(best1.time)} · Efficiency ${best1.efficiency}%`
-        : 'Best: Not completed';
-
-      if (lvl2Unlocked) {
-        card2.classList.remove('locked');
-        card2.classList.add('unlocked');
-        badge2.classList.remove('locked');
-        badge2.classList.add('unlocked');
-        badge2.textContent = 'UNLOCKED';
-        btn2.disabled = false;
-        btn2.classList.add('menu-btn-primary');
-        btn2.textContent = 'ENTER CHAMBER 2';
-
-        const best2 = this.saveData.bestStats[2];
-        best2El.textContent = best2
-          ? `Best: ${formatTime(best2.time)} · Efficiency ${best2.efficiency}%`
-          : 'Chamber unlocked — ready for trial';
-      } else {
-        card2.classList.add('locked');
-        card2.classList.remove('unlocked');
-        badge2.classList.add('locked');
-        badge2.classList.remove('unlocked');
-        badge2.textContent = 'LOCKED';
-        btn2.disabled = true;
-        btn2.classList.remove('menu-btn-primary');
-        btn2.textContent = 'LOCKED';
-        best2El.textContent = 'Complete Level 1 to unlock';
-      }
+        const best = this.saveData.bestStats[id];
+        if (unlocked) {
+          card.classList.remove('locked');
+          card.classList.add('unlocked');
+          badge.classList.remove('locked');
+          badge.classList.add('unlocked');
+          badge.textContent = 'UNLOCKED';
+          btn.disabled = false;
+          btn.classList.add('menu-btn-primary');
+          btn.textContent = `ENTER CHAMBER ${id}`;
+          bestEl.textContent = best
+            ? `Best: ${formatTime(best.time)} · Efficiency ${best.efficiency}%`
+            : (id === 1 ? 'Best: Not completed' : 'Chamber unlocked — ready for trial');
+        } else {
+          card.classList.add('locked');
+          card.classList.remove('unlocked');
+          badge.classList.add('locked');
+          badge.classList.remove('unlocked');
+          badge.textContent = 'LOCKED';
+          btn.disabled = true;
+          btn.classList.remove('menu-btn-primary');
+          btn.textContent = 'LOCKED';
+          bestEl.textContent = `Complete Level ${id - 1} to unlock`;
+        }
+      });
     }
 
     recordLevelCompletion(levelId, stats) {
-      if (levelId === 1 && this.saveData.unlockedLevel < 2) {
-        this.saveData.unlockedLevel = 2;
+      if (levelId < 5 && this.saveData.unlockedLevel < levelId + 1) {
+        this.saveData.unlockedLevel = levelId + 1;
       }
       const prev = this.saveData.bestStats[levelId];
       if (!prev || stats.efficiency > prev.efficiency || (stats.efficiency === prev.efficiency && stats.time < prev.time)) {
@@ -312,7 +343,18 @@
       this._persist();
       this.refreshLevelSelect();
 
-      if (levelId === 1) {
+      const subtitles = {
+        1: 'THE FIRST ALIGNMENT ACHIEVED.',
+        2: 'THE BELLOWS HAVE BEEN MASTERED.',
+        3: 'THE TWIN CRUCIBLES HARMONIZED.',
+        4: "THE MASTER'S HEARTH CONQUERED."
+      };
+
+      if (levelId < 5) {
+        document.getElementById('lc-title').textContent = `LEVEL ${levelId} COMPLETE`;
+        document.getElementById('lc-subtitle').textContent = subtitles[levelId] || 'CHAMBER ALIGNED.';
+        document.getElementById('lc-continue-btn').textContent = `CONTINUE TO LEVEL ${levelId + 1}`;
+        document.getElementById('lc-restart-btn').textContent = `REPLAY LEVEL ${levelId}`;
         document.getElementById('lc-time').textContent = formatTime(stats.time);
         document.getElementById('lc-tests').textContent = String(stats.tests);
         document.getElementById('lc-adjustments').textContent = String(stats.adjustments);
@@ -367,17 +409,18 @@
       this.hudEls.widthFill.classList.remove('width-fit', 'width-over');
       this.hudEls.widthFill.classList.add(w <= ap ? 'width-fit' : 'width-over');
 
-      // Draft status
-      if (level.draftCycle) {
-        const dc = level.draftCycle;
-        const secLeft = Math.max(0, dc.timer).toFixed(1);
+      // Draft status (supports shared draftCycle or independent staggered draft timers)
+      const Physics = global.EmberCollimator.Physics;
+      const ds = Physics && Physics.getDraftSummary ? Physics.getDraftSummary(level) : { hasDrafts: false };
+      if (ds.hasDrafts) {
+        const secLeft = Math.max(0, ds.timer).toFixed(1);
         this.hudEls.draftStatus.classList.remove('status-safe', 'status-warning', 'status-active');
-        if (dc.state === 'SAFE') {
+        if (ds.state === 'SAFE') {
           this.hudEls.draftStatus.textContent = 'CLEAR AIR';
           this.hudEls.draftStatus.classList.add('status-safe');
           this.hudEls.draftTimer.textContent = `Draft in ${secLeft}s`;
           this.hudEls.draftWarningBanner.classList.add('hidden');
-        } else if (dc.state === 'WARNING') {
+        } else if (ds.state === 'WARNING') {
           this.hudEls.draftStatus.textContent = 'DRAFT WARNING';
           this.hudEls.draftStatus.classList.add('status-warning');
           this.hudEls.draftTimer.textContent = `Impact in ${secLeft}s`;
