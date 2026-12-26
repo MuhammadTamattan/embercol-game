@@ -494,8 +494,6 @@
 
     _drawDraftCorridors(ctx, level, time) {
       if (!level.drafts || level.drafts.length === 0) return;
-      const cycle = level.draftCycle;
-      if (!cycle) return;
 
       for (let i = 0; i < level.drafts.length; i++) {
         const d = level.drafts[i];
@@ -667,8 +665,9 @@
     }
 
     _drawCollimatorRings(ctx, rings, selectedRingId, hoveredRingId, time) {
-      const selectedRing = rings.find((r) => r.id === selectedRingId);
-      const selectedCoupledSet = new Set(selectedRing && selectedRing.coupledTo ? selectedRing.coupledTo : []);
+      const selectedCoupledSet = this.physics.getCoupledGroupIds
+        ? this.physics.getCoupledGroupIds(rings, selectedRingId)
+        : new Set();
 
       for (const ring of rings) {
         const isSelected = ring.id === selectedRingId;
