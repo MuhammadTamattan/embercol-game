@@ -194,7 +194,7 @@
       }
 
       const coupled = moved.length > 1;
-      this.audio.playGearTick(coupled);
+      this.audio.playGearTick(moved.length);
       if (countAdjustment || this.surgeTimer <= 0.25) {
         this.ui.setFeedback(
           coupled
@@ -220,7 +220,8 @@
       }
 
       const narrower = deltaPx < 0;
-      this.audio.playWidthAdjust(narrower);
+      const normW = (next - this.level.minBeamWidth) / (this.level.maxBeamWidth - this.level.minBeamWidth);
+      this.audio.playWidthAdjust(narrower, normW);
       if (countAdjustment || this.surgeTimer <= 0.25) {
         this.ui.setFeedback(
           narrower ? 'BEAM WIDTH REDUCED' : 'BEAM WIDTH WIDENED',

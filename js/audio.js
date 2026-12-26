@@ -150,12 +150,13 @@
       osc.stop(now + 0.12);
     }
 
-    playGearTick(coupled = false) {
+    playGearTick(coupledCount = 1) {
       if (!this._canPlaySfx()) return;
       const nowMs = performance.now();
       if (nowMs - this.lastGearSoundTime < 65) return;
       this.lastGearSoundTime = nowMs;
 
+      const coupled = coupledCount > 1;
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -166,7 +167,7 @@
 
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(620, now);
+      filter.frequency.setValueAtTime(620 + (coupledCount - 1) * 70, now);
       filter.Q.setValueAtTime(2.5, now);
 
       gain.gain.setValueAtTime(coupled ? 0.09 : 0.07, now);
@@ -177,24 +178,40 @@
       gain.connect(this.ctx.destination);
       osc.start(now);
       osc.stop(now + 0.06);
+
+      // Add deeper brass gear-train harmonic when 3+ coupled gears mesh together
+      if (coupledCount >= 3) {
+        const subOsc = this.ctx.createOscillator();
+        const subGain = this.ctx.createGain();
+        subOsc.type = 'triangle';
+        subOsc.frequency.setValueAtTime(110, now);
+        subOsc.frequency.exponentialRampToValueAtTime(64, now + 0.065);
+        subGain.gain.setValueAtTime(0.055, now);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        subOsc.connect(subGain);
+        subGain.connect(this.ctx.destination);
+        subOsc.start(now);
+        subOsc.stop(now + 0.075);
+      }
     }
 
-    playWidthAdjust(narrower) {
+    playWidthAdjust(narrower, normWidth = 0.5) {
       if (!this._canPlaySfx()) return;
       const nowMs = performance.now();
       if (nowMs - this.lastWidthSoundTime < 75) return;
       this.lastWidthSoundTime = nowMs;
 
       const now = this.ctx.currentTime;
-      // Bellows air hiss + pitch glide
+      const focusBoost = (1 - Math.max(0, Math.min(1, normWidth))) * 550;
+      // Bellows air hiss + slit-focus pitch glide
       if (this.noiseBuffer) {
         const src = this.ctx.createBufferSource();
         src.buffer = this.noiseBuffer;
         const filter = this.ctx.createBiquadFilter();
         filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(narrower ? 900 : 500, now);
-        filter.frequency.exponentialRampToValueAtTime(narrower ? 1600 : 340, now + 0.09);
-        filter.Q.setValueAtTime(3.0, now);
+        filter.frequency.setValueAtTime((narrower ? 850 : 480) + focusBoost, now);
+        filter.frequency.exponentialRampToValueAtTime((narrower ? 1450 : 320) + focusBoost, now + 0.09);
+        filter.Q.setValueAtTime(3.2, now);
 
         const gain = this.ctx.createGain();
         gain.gain.setValueAtTime(0.08, now);
