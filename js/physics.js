@@ -273,7 +273,10 @@
    * active charcoal draft zones, and target aperture.
    */
   function traceBeam(levelState, elapsedTime) {
-    const { emitter, rings, target, obstacles, bounds, beamWidth, drafts } = levelState;
+    const { emitter, rings, target, obstacles, bounds, drafts } = levelState;
+    const minW = levelState.minBeamWidth || 16;
+    const maxW = levelState.maxBeamWidth || 80;
+    const beamWidth = Math.max(minW, Math.min(maxW, levelState.beamWidth));
 
     const ex = Math.cos(emitter.angle);
     const ey = Math.sin(emitter.angle);
@@ -484,8 +487,9 @@
           const sin = Math.sin(swirl);
           const ndx = dx * cos - dy * sin;
           const ndy = dx * sin + dy * cos;
-          dx = ndx;
-          dy = ndy;
+          const nlen = Math.hypot(ndx, ndy) || 1;
+          dx = ndx / nlen;
+          dy = ndy / nlen;
           ox = bestHit.x;
           oy = bestHit.y;
           ignoreDraftId = bestHit.draft.id;
@@ -538,15 +542,16 @@
       });
     }
 
-    return evaluateAlignment(tracedRays, levelState);
+    return evaluateAlignment(tracedRays, levelState, beamWidth);
   }
 
   /**
    * Evaluate geometric alignment, ray parallelism, distance/offset,
    * beam width constraint, and draft stability.
    */
-  function evaluateAlignment(tracedRays, levelState) {
-    const { target, beamWidth } = levelState;
+  function evaluateAlignment(tracedRays, levelState, clampedBeamWidth) {
+    const { target } = levelState;
+    const beamWidth = clampedBeamWidth != null ? clampedBeamWidth : levelState.beamWidth;
     const centerRay = tracedRays.find((r) => r.isCenter) || tracedRays[0];
 
     let raysReached = 0;

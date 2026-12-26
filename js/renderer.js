@@ -877,6 +877,28 @@
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
 
+      // Volumetric thermal glow ribbon spanning between the two outer parallel rays
+      if (rays.length >= 3) {
+        const upper = rays[0];
+        const lower = rays[rays.length - 1];
+        const sharedSegs = Math.min(upper.segments.length, lower.segments.length);
+        for (let s = 0; s < sharedSegs; s++) {
+          const uSeg = upper.segments[s];
+          const lSeg = lower.segments[s];
+          if (uSeg.scattered || lSeg.scattered) continue;
+          ctx.fillStyle = evalResult.isAligned
+            ? (isSurge ? 'rgba(255, 224, 110, 0.22)' : 'rgba(255, 198, 72, 0.11)')
+            : (isSurge ? 'rgba(255, 145, 45, 0.16)' : 'rgba(255, 130, 38, 0.06)');
+          ctx.beginPath();
+          ctx.moveTo(uSeg.x1, uSeg.y1);
+          ctx.lineTo(uSeg.x2, uSeg.y2);
+          ctx.lineTo(lSeg.x2, lSeg.y2);
+          ctx.lineTo(lSeg.x1, lSeg.y1);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
       // Draw each traced parallel ray
       for (let i = 0; i < rays.length; i++) {
         const ray = rays[i];
