@@ -790,6 +790,15 @@
         ctx.fill();
         ctx.stroke();
 
+        // Brass normal-axis index pointer on outer collar
+        const ptrR = ring.radius - 1;
+        const px = ring.x + Math.cos(ring.angle) * ptrR;
+        const py = ring.y + Math.sin(ring.angle) * ptrR;
+        ctx.fillStyle = isSelected ? '#fff2a6' : '#e09a4e';
+        ctx.beginPath();
+        ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
         // Label badge above or below ring to prevent overlap with meshed gears
         const degDisplay = (((ring.angle * 180) / Math.PI) % 360 + 360) % 360;
         const badgeText = ring.coupledTo && ring.coupledTo.length
