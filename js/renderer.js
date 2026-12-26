@@ -293,6 +293,23 @@
       ctx.restore();
     }
 
+    _traceRoundedRect(ctx, x, y, w, h, r) {
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(x, y, w, h, r);
+        return;
+      }
+      const rad = Math.min(r, w * 0.5, h * 0.5);
+      ctx.moveTo(x + rad, y);
+      ctx.lineTo(x + w - rad, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+      ctx.lineTo(x + w, y + h - rad);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+      ctx.lineTo(x + rad, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+      ctx.lineTo(x, y + rad);
+      ctx.quadraticCurveTo(x, y, x + rad, y);
+    }
+
     _drawLabelPill(ctx, line1, line2, cx, cy, highlighted = false) {
       ctx.save();
       ctx.font = '700 10px Consolas, monospace';
@@ -305,7 +322,7 @@
       ctx.strokeStyle = highlighted ? 'rgba(255, 211, 92, 0.7)' : 'rgba(180, 112, 50, 0.36)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.roundRect(x, y, w, h, 4);
+      this._traceRoundedRect(ctx, x, y, w, h, 4);
       ctx.fill();
       ctx.stroke();
 
@@ -598,7 +615,7 @@
       ctx.strokeStyle = '#dfa055';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(-34, -46, 56, 92, 8);
+      this._traceRoundedRect(ctx, -34, -46, 56, 92, 8);
       ctx.fill();
       ctx.stroke();
 
@@ -881,7 +898,7 @@
       ctx.strokeStyle = isLit ? '#ffe275' : '#b87236';
       ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.roundRect(-52, -(target.apertureWidth * 0.5 + 24), 52, target.apertureWidth + 48, 8);
+      this._traceRoundedRect(ctx, -52, -(target.apertureWidth * 0.5 + 24), 52, target.apertureWidth + 48, 8);
       ctx.fill();
       ctx.stroke();
 
