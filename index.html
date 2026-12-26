@@ -148,48 +148,10 @@
         <div class="menu-card wide-card">
           <div class="modal-header">
             <h2>BELLOWS CHAMBERS</h2>
-            <span class="modal-tag">SELECT ALIGNMENT TRIAL</span>
+            <span class="modal-tag">SELECT ALIGNMENT TRIAL (1 – 5)</span>
           </div>
 
-          <div class="level-cards-grid">
-            <article id="card-level-1" class="level-card unlocked">
-              <div class="level-card-top">
-                <span class="level-badge">LEVEL 1</span>
-                <span id="level-1-status-badge" class="unlock-badge unlocked">UNLOCKED</span>
-              </div>
-              <h3>THE FIRST ALIGNMENT</h3>
-              <p>
-                A single-screen bellows hearth. Master rotating dual collimator rings, narrowing the
-                parallel particle beam, and locking cleanly into the target aperture.
-              </p>
-              <ul class="level-meta-list">
-                <li><strong>Nodes:</strong> 2 Independent Collimators</li>
-                <li><strong>Target Aperture:</strong> 36 px</li>
-                <li><strong>Hazards:</strong> Calm Air (No Drafts)</li>
-              </ul>
-              <div id="level-1-best" class="level-best-stats">Best: Not completed</div>
-              <button id="select-level-1-btn" class="forge-btn menu-btn menu-btn-primary" type="button">ENTER CHAMBER 1</button>
-            </article>
-
-            <article id="card-level-2" class="level-card locked">
-              <div class="level-card-top">
-                <span class="level-badge">LEVEL 2</span>
-                <span id="level-2-status-badge" class="unlock-badge locked">LOCKED</span>
-              </div>
-              <h3>THE BELLOWS OF CINDERS</h3>
-              <p>
-                A multi-node furnace vault featuring a 3-gear coupled collimator train (&omega;&#8321;R&#8321; = &minus;&omega;&#8322;R&#8322;),
-                precision trim alignment, and periodic dying charcoal drafts.
-              </p>
-              <ul class="level-meta-list">
-                <li><strong>Nodes:</strong> 3 Coupled Gears + 1 Trim Ring</li>
-                <li><strong>Target Aperture:</strong> 28 px</li>
-                <li><strong>Hazards:</strong> Periodic Charcoal Drafts</li>
-              </ul>
-              <div id="level-2-best" class="level-best-stats">Complete Level 1 to unlock</div>
-              <button id="select-level-2-btn" class="forge-btn menu-btn" type="button" disabled>LOCKED</button>
-            </article>
-          </div>
+          <div id="level-cards-grid" class="level-cards-grid"></div>
 
           <div class="modal-footer">
             <button id="levels-back-btn" class="forge-btn menu-btn" type="button">BACK TO MENU</button>
@@ -209,10 +171,10 @@
             <div class="howto-panel">
               <h3>CORE MECHANICS</h3>
               <ul>
-                <li><strong>Select &amp; Rotate Rings:</strong> Click any collimator ring (or press <kbd>1</kbd>–<kbd>4</kbd> / <kbd>Tab</kbd>), then rotate its internal cinder-hearth mirror with <kbd>A</kbd> / <kbd>D</kbd> (hold <kbd>Shift</kbd> for fine tuning).</li>
+                <li><strong>Select &amp; Rotate Rings:</strong> Click any collimator ring (or press <kbd>1</kbd>–<kbd>5</kbd> / <kbd>Tab</kbd>), then rotate its internal cinder-hearth mirror with <kbd>A</kbd> / <kbd>D</kbd> (hold <kbd>Shift</kbd> for fine tuning).</li>
                 <li><strong>Narrow the Beam:</strong> Press <kbd>W</kbd> to narrow or <kbd>S</kbd> to widen the parallel particle rays. The full beam width must fit inside the Target Aperture jaws.</li>
-                <li><strong>Coupled Gears (Level 2):</strong> Meshed rings obey <code>&omega;&#8321; &times; R&#8321; = &minus;&omega;&#8322; &times; R&#8322;</code>. Turning one gear rotates connected neighbors in inverse ratio and opposite direction.</li>
-                <li><strong>Charcoal Drafts (Level 2):</strong> Watch the draft vent warning. Active green-grey smoke scatters particle beams—time your test shot for clear air!</li>
+                <li><strong>Coupled Gears (Levels 2–5):</strong> Meshed rings obey <code>&omega;&#8321; &times; R&#8321; = &minus;&omega;&#8322; &times; R&#8322;</code>. Turning one gear rotates connected neighbors in inverse ratio and opposite direction.</li>
+                <li><strong>Charcoal Drafts (Levels 2–5):</strong> Watch each vent&rsquo;s warning beacon. Active green-grey smoke scatters particle beams—time your test shot for clear air!</li>
               </ul>
             </div>
 
@@ -367,16 +329,16 @@
         </div>
       </section>
 
-      <!-- GAME COMPLETE (LEVEL 2) OVERLAY -->
+      <!-- GAME COMPLETE (LEVEL 5) OVERLAY -->
       <section id="screen-game-complete" class="overlay-screen" aria-label="Game Complete">
         <div class="menu-card victory-card">
           <div class="victory-crest grand-crest">&#10022;</div>
-          <h2>LEVEL 2 COMPLETE</h2>
-          <p class="victory-sub">THE BELLOWS HAVE BEEN MASTERED. CONGRATULATIONS!</p>
+          <h2 id="gc-title">LEVEL 5 COMPLETE</h2>
+          <p id="gc-subtitle" class="victory-sub">THE GRAND COLLIMATOR HAS BEEN MASTERED. CONGRATULATIONS!</p>
 
           <div class="stats-grid">
             <div class="stat-box">
-              <span>CHAMBER 2 TIME</span>
+              <span>CHAMBER 5 TIME</span>
               <strong id="gc-time">00:00</strong>
             </div>
             <div class="stat-box">
@@ -394,7 +356,7 @@
           </div>
 
           <div class="menu-button-stack">
-            <button id="gc-replay-btn" class="forge-btn menu-btn menu-btn-primary" type="button">REPLAY LEVEL 2</button>
+            <button id="gc-replay-btn" class="forge-btn menu-btn menu-btn-primary" type="button">REPLAY LEVEL 5</button>
             <button id="gc-levels-btn" class="forge-btn menu-btn" type="button">LEVEL SELECTION</button>
             <button id="gc-menu-btn" class="forge-btn menu-btn" type="button">MAIN MENU</button>
           </div>
