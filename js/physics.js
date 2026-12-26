@@ -324,9 +324,11 @@
       let hitTargetMouth = false;
       let hitTargetJaw = false;
       let targetAngleErrDeg = 180;
+      let signedAngleErrDeg = 0;
       let targetOffsetPx = Infinity;
       let draftAffected = false;
       let endReason = 'bounds';
+      const hitRingIds = [];
 
       for (let bounce = 0; bounce < maxBounces; bounce++) {
         let bestHit = null;
@@ -450,6 +452,7 @@
         });
 
         if (bestHit.type === 'blade') {
+          hitRingIds.push(bestHit.ring.id);
           // Reflect across double-sided cinder-hearth mirror normal
           let nx = bestHit.geom.nx;
           let ny = bestHit.geom.ny;
@@ -494,7 +497,9 @@
           // Validate entry direction against target aperture facing angle
           const enterDirAngle = Math.atan2(dy, dx);
           const expectedEntryAngle = normalizeAngle(target.facingAngle + Math.PI);
-          targetAngleErrDeg = Math.abs(angleDiff(enterDirAngle, expectedEntryAngle)) * RAD_TO_DEG;
+          const signedDiff = angleDiff(enterDirAngle, expectedEntryAngle) * RAD_TO_DEG;
+          signedAngleErrDeg = signedDiff;
+          targetAngleErrDeg = Math.abs(signedDiff);
           targetOffsetPx = Math.abs(bestHit.u - 0.5) * target.apertureWidth;
 
           // Must enter from the front side (< 85 deg from aperture normal)
@@ -522,9 +527,11 @@
         lateral,
         isCenter: lateral === 0,
         segments,
+        hitRingIds,
         hitTargetMouth,
         hitTargetJaw,
         targetAngleErrDeg,
+        signedAngleErrDeg,
         targetOffsetPx,
         draftAffected,
         endReason
@@ -600,13 +607,16 @@
       totalRays: tracedRays.length,
       allRaysReached,
       widthValid,
+      widthOverflowPx: Math.max(0, Math.round(beamWidth - target.apertureWidth)),
       angleValid,
       draftClear,
       isAligned,
       beamWidth,
       apertureWidth: target.apertureWidth,
       maxAngleErrDeg: raysReached > 0 ? maxAngleErrDeg : null,
+      centerSignedAngleErrDeg: centerRay.hitTargetMouth ? centerRay.signedAngleErrDeg : null,
       centerOffsetPx: centerRay.hitTargetMouth ? centerRay.targetOffsetPx : null,
+      hitRingIds: centerRay.hitRingIds || [],
       statusCode,
       feedback,
       tone
