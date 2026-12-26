@@ -145,6 +145,34 @@
       }
     }
 
+    emitNozzleFocusSparks(emitterX, emitterY, angle, beamWidth, narrower) {
+      const scaled = Math.max(2, Math.round(5 * this.qualityScale));
+      const ex = Math.cos(angle);
+      const ey = Math.sin(angle);
+      const px = -ey;
+      const py = ex;
+      const halfW = beamWidth * 0.5;
+      for (let i = 0; i < scaled; i++) {
+        const side = i % 2 === 0 ? 1 : -1;
+        const sx = emitterX + ex * 22 + px * side * halfW;
+        const sy = emitterY + ey * 22 + py * side * halfW;
+        const speed = 35 + Math.random() * 55;
+        this.spawn(
+          'spark',
+          sx,
+          sy,
+          ex * speed + px * side * (narrower ? -22 : 24),
+          ey * speed + py * side * (narrower ? -22 : 24),
+          1.3 + Math.random() * 1.4,
+          0.18 + Math.random() * 0.16,
+          narrower ? '#fff2a6' : '#ff9836',
+          0,
+          90,
+          0.95
+        );
+      }
+    }
+
     emitBeamMote(x, y, dx, dy, isSurge = false) {
       if (!isSurge && Math.random() > this.qualityScale * 0.5) return;
       const speed = isSurge ? 160 + Math.random() * 120 : 65 + Math.random() * 55;

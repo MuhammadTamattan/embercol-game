@@ -222,6 +222,15 @@
       const narrower = deltaPx < 0;
       const normW = (next - this.level.minBeamWidth) / (this.level.maxBeamWidth - this.level.minBeamWidth);
       this.audio.playWidthAdjust(narrower, normW);
+      if (countAdjustment || Math.random() < 0.35) {
+        this.particles.emitNozzleFocusSparks(
+          this.level.emitter.x,
+          this.level.emitter.y,
+          this.level.emitter.angle,
+          next,
+          narrower
+        );
+      }
       if (countAdjustment || this.surgeTimer <= 0.25) {
         this.ui.setFeedback(
           narrower ? 'BEAM WIDTH REDUCED' : 'BEAM WIDTH WIDENED',
