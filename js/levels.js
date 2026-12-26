@@ -623,16 +623,261 @@
     };
   }
 
+  function createLevel5() {
+    const emitter = { x: 95, y: 175, angle: 0 };
+    const r1 = { x: 250, y: 175, r: 55 };  // 22T
+    const r2 = { x: 334, y: 287, r: 85 };  // 34T -> dist=140=55+85
+    const r3 = { x: 454, y: 197, r: 65 };  // 26T -> dist=150=85+65
+    const r4 = { x: 790, y: 435, r: 75 };  // 30T
+    const r5 = { x: 898, y: 354, r: 60 };  // 24T -> dist=hypot(108,-81)=135=75+60
+    const targetPos = { x: 1140, y: 485 };
+
+    const n1Star = computeSolvedNormal(1, 0, r2.x - r1.x, r2.y - r1.y);
+    const n2Star = computeSolvedNormal(r2.x - r1.x, r2.y - r1.y, r3.x - r2.x, r3.y - r2.y);
+    const n3Star = computeSolvedNormal(r3.x - r2.x, r3.y - r2.y, r4.x - r3.x, r4.y - r3.y);
+    const n4Star = computeSolvedNormal(r4.x - r3.x, r4.y - r3.y, r5.x - r4.x, r5.y - r4.y);
+    const n5Star = computeSolvedNormal(r5.x - r4.x, r5.y - r4.y, targetPos.x - r5.x, targetPos.y - r5.y);
+    const targetFacing = Math.atan2(r5.y - targetPos.y, r5.x - targetPos.x);
+
+    const [r1Init, r2Init, r3Init] = computeCoupledInitialAngles(
+      [n1Star, n2Star, n3Star],
+      [r1.r, r2.r, r3.r],
+      28
+    );
+    const [r4Init, r5Init] = computeCoupledInitialAngles(
+      [n4Star, n5Star],
+      [r4.r, r5.r],
+      -24
+    );
+
+    return {
+      id: 5,
+      code: 'LEVEL 5',
+      name: 'THE GRAND COLLIMATOR',
+      objective: 'Master dual gear trains (≤ 20 px) across sweeping draft wave',
+      bounds: { minX: 36, minY: 74, maxX: 1244, maxY: 626 },
+      emitter,
+      beamWidth: 76,
+      minBeamWidth: 16,
+      maxBeamWidth: 80,
+      rings: [
+        {
+          id: 'R1',
+          label: 'ALPHA 1',
+          x: r1.x,
+          y: r1.y,
+          radius: r1.r,
+          teeth: 22,
+          bladeHalfLen: 46,
+          angle: r1Init,
+          solvedAngle: n1Star,
+          coupledTo: ['R2'],
+          gearGroup: 'TRAIN_A',
+          labelPos: 'top'
+        },
+        {
+          id: 'R2',
+          label: 'ALPHA 2',
+          x: r2.x,
+          y: r2.y,
+          radius: r2.r,
+          teeth: 34,
+          bladeHalfLen: 48,
+          angle: r2Init,
+          solvedAngle: n2Star,
+          coupledTo: ['R1', 'R3'],
+          gearGroup: 'TRAIN_A'
+        },
+        {
+          id: 'R3',
+          label: 'ALPHA 3',
+          x: r3.x,
+          y: r3.y,
+          radius: r3.r,
+          teeth: 26,
+          bladeHalfLen: 46,
+          angle: r3Init,
+          solvedAngle: n3Star,
+          coupledTo: ['R2'],
+          gearGroup: 'TRAIN_A',
+          labelPos: 'top'
+        },
+        {
+          id: 'R4',
+          label: 'BETA 1',
+          x: r4.x,
+          y: r4.y,
+          radius: r4.r,
+          teeth: 30,
+          bladeHalfLen: 48,
+          angle: r4Init,
+          solvedAngle: n4Star,
+          coupledTo: ['R5'],
+          gearGroup: 'TRAIN_B'
+        },
+        {
+          id: 'R5',
+          label: 'BETA 2',
+          x: r5.x,
+          y: r5.y,
+          radius: r5.r,
+          teeth: 24,
+          bladeHalfLen: 44,
+          angle: r5Init,
+          solvedAngle: n5Star,
+          coupledTo: ['R4'],
+          gearGroup: 'TRAIN_B',
+          labelPos: 'top'
+        }
+      ],
+      target: {
+        x: targetPos.x,
+        y: targetPos.y,
+        facingAngle: targetFacing,
+        apertureWidth: 20,
+        angleToleranceDeg: 4.5
+      },
+      obstacles: [
+        { x: 525, y: 495, w: 155, h: 131, kind: 'platform' },
+        { x: 530, y: 74, w: 145, h: 72, kind: 'pipe_bracket' }
+      ],
+      drafts: [
+        {
+          id: 'D1',
+          x: 138,
+          y: 80,
+          w: 62,
+          h: 230,
+          ventX: 169,
+          ventY: 78,
+          state: 'SAFE',
+          phaseTime: 0,
+          timer: 6.0,
+          cycle: { safeDuration: 6.0, warningDuration: 3.0, activeDuration: 3.4 }
+        },
+        {
+          id: 'D2',
+          x: 565,
+          y: 148,
+          w: 84,
+          h: 345,
+          ventX: 607,
+          ventY: 78,
+          state: 'SAFE',
+          phaseTime: 0,
+          timer: 6.8,
+          cycle: { safeDuration: 6.0, warningDuration: 3.0, activeDuration: 3.4 }
+        },
+        {
+          id: 'D3',
+          x: 970,
+          y: 80,
+          w: 84,
+          h: 490,
+          ventX: 1012,
+          ventY: 78,
+          state: 'SAFE',
+          phaseTime: 0,
+          timer: 7.6,
+          cycle: { safeDuration: 6.0, warningDuration: 3.0, activeDuration: 3.4 }
+        }
+      ],
+      draftCycle: null,
+      decor: {
+        furnaces: [
+          { x: 120, y: 545, w: 145, h: 124, intensity: 1.05 },
+          { x: 425, y: 545, w: 160, h: 128, intensity: 1.0 },
+          { x: 1030, y: 545, w: 155, h: 128, intensity: 1.05 }
+        ],
+        bellows: [
+          { x: 235, y: 558, scale: 0.92, dir: -1 },
+          { x: 915, y: 558, scale: 0.92, dir: 1 }
+        ],
+        bgGears: [
+          { x: 745, y: 155, r: 52, teeth: 20, speed: -0.25 },
+          { x: 1125, y: 165, r: 58, teeth: 22, speed: 0.2 },
+          { x: 325, y: 470, r: 42, teeth: 16, speed: 0.3 }
+        ],
+        chains: [
+          { x: 370, len: 88 },
+          { x: 695, len: 112 },
+          { x: 875, len: 94 },
+          { x: 1085, len: 102 }
+        ],
+        charcoalPiles: [
+          { x: 310, y: 624, w: 125 },
+          { x: 750, y: 624, w: 145 }
+        ],
+        pipes: [
+          { x1: 36, y1: 102, x2: 530, y2: 102 },
+          { x1: 675, y1: 102, x2: 960, y2: 102 },
+          { x1: 680, y1: 588, x2: 1244, y2: 588 }
+        ]
+      }
+    };
+  }
+
+  const LEVEL_META = [
+    {
+      id: 1,
+      title: 'THE FIRST ALIGNMENT',
+      desc: 'A single-screen bellows hearth. Master rotating dual collimator rings, narrowing the beam, and locking cleanly into the aperture.',
+      nodes: '2 Independent Collimators',
+      aperture: '36 px',
+      hazards: 'Calm Air (No Drafts)'
+    },
+    {
+      id: 2,
+      title: 'THE BELLOWS OF CINDERS',
+      desc: 'A furnace vault with a 3-gear coupled collimator train (ω₁R₁ = -ω₂R₂), trim alignment, and periodic dying charcoal drafts.',
+      nodes: '3 Coupled Gears + 1 Trim Ring',
+      aperture: '28 px',
+      hazards: 'Periodic Charcoal Drafts'
+    },
+    {
+      id: 3,
+      title: 'THE TWIN CRUCIBLES',
+      desc: 'Two paired gear assemblies separated by an iron bulkhead, guarded by staggered alternating charcoal draft corridors.',
+      nodes: '2 Coupled Gear Pairs (4 Rings)',
+      aperture: '26 px',
+      hazards: 'Staggered Dual Drafts'
+    },
+    {
+      id: 4,
+      title: "THE MASTER'S HEARTH",
+      desc: 'A 4-gear coupled clockwork cascade paired with an independent precision trim ring across rapid dual-vent draft sweeps.',
+      nodes: '4 Coupled Gears + 1 Trim Ring',
+      aperture: '24 px',
+      hazards: 'Rapid Staggered Drafts'
+    },
+    {
+      id: 5,
+      title: 'THE GRAND COLLIMATOR',
+      desc: 'The ultimate forge trial: dual 3-gear and 2-gear coupled trains feeding a razor-thin 20 px aperture through a 3-vent draft wave.',
+      nodes: '3-Gear Alpha + 2-Gear Beta Trains',
+      aperture: '20 px',
+      hazards: '3-Vent Sweeping Draft Wave'
+    }
+  ];
+
   function createLevel(levelId) {
     if (levelId === 2) return createLevel2();
+    if (levelId === 3) return createLevel3();
+    if (levelId === 4) return createLevel4();
+    if (levelId === 5) return createLevel5();
     return createLevel1();
   }
 
   global.EmberCollimator = global.EmberCollimator || {};
   global.EmberCollimator.Levels = {
+    LEVEL_COUNT,
+    LEVEL_META,
     createLevel,
     createLevel1,
-    createLevel2
+    createLevel2,
+    createLevel3,
+    createLevel4,
+    createLevel5
   };
 })(window);
 
