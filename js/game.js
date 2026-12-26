@@ -160,10 +160,16 @@
       );
     }
 
-    cycleSelectedRing() {
+    getSelectedRing() {
+      if (!this.level || !this.selectedRingId) return null;
+      return this.level.rings.find((r) => r.id === this.selectedRingId) || null;
+    }
+
+    cycleSelectedRing(step = 1) {
       if (!this.level || !this.level.rings.length || this.pendingCompletion) return;
+      const len = this.level.rings.length;
       const idx = this.level.rings.findIndex((r) => r.id === this.selectedRingId);
-      const nextIdx = (idx + 1) % this.level.rings.length;
+      const nextIdx = (idx + step + len) % len;
       this.selectRingByIndex(nextIdx);
     }
 

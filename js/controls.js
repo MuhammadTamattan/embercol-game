@@ -14,6 +14,7 @@
       this.heldKeys = new Set();
       this.heldAction = null; // 'ccw' | 'cw' | 'narrow' | 'widen'
       this.holdTimer = 0;
+      this.dragState = null;
 
       this._bindEvents();
     }
@@ -58,7 +59,7 @@
 
         if (code === 'Tab' && !e.repeat) {
           e.preventDefault();
-          this.game.cycleSelectedRing();
+          this.game.cycleSelectedRing(e.shiftKey ? -1 : 1);
           return;
         }
 
@@ -98,19 +99,57 @@
         this.heldAction = null;
       });
 
-      // Pointer selection & hover on Canvas
+      // Pointer selection, tangential drag-rotate & hover on Canvas
       this.canvas.addEventListener('pointerdown', (e) => {
         this.game.audio.unlock();
         if (this.game.state !== 'PLAYING') return;
         const pos = this._canvasCoords(e.clientX, e.clientY);
         this.game.handleCanvasClick(pos.x, pos.y);
+        const ring = this.game.getSelectedRing();
+        if (ring && Math.hypot(pos.x - ring.x, pos.y - ring.y) <= ring.radius + 14) {
+          this.dragState = {
+            ringId: ring.id,
+            startX: pos.x,
+            startY: pos.y,
+            moved: false,
+            prevAngle: Math.atan2(pos.y - ring.y, pos.x - ring.x)
+          };
+        }
       });
 
       this.canvas.addEventListener('pointermove', (e) => {
         if (this.game.state !== 'PLAYING') return;
         const pos = this._canvasCoords(e.clientX, e.clientY);
+        if (this.dragState) {
+          const ring = this.game.getSelectedRing();
+          if (ring && ring.id === this.dragState.ringId) {
+            const distFromCenter = Math.hypot(pos.x - ring.x, pos.y - ring.y);
+            const dragDist = Math.hypot(pos.x - this.dragState.startX, pos.y - this.dragState.startY);
+            if (!this.dragState.moved && dragDist < 5) return;
+            this.dragState.moved = true;
+            if (distFromCenter >= 12) {
+              const curAngle = Math.atan2(pos.y - ring.y, pos.x - ring.x);
+              const deltaRad = this.game.physics.angleDiff(curAngle, this.dragState.prevAngle);
+              this.dragState.prevAngle = curAngle;
+              const deltaDeg = deltaRad * this.game.physics.RAD_TO_DEG;
+              if (Math.abs(deltaDeg) > 0.02) {
+                this.game.rotateSelectedRing(deltaDeg, false);
+              }
+            }
+            return;
+          }
+        }
         this.game.handleCanvasHover(pos.x, pos.y);
       });
+
+      const endDrag = () => {
+        if (this.dragState && this.dragState.moved) {
+          this.game.stats.adjustments++;
+        }
+        this.dragState = null;
+      };
+      global.addEventListener('pointerup', endDrag);
+      global.addEventListener('pointercancel', endDrag);
 
       // Mouse wheel fine rotation on selected ring
       this.canvas.addEventListener('wheel', (e) => {
@@ -158,6 +197,7 @@
       this.heldKeys.clear();
       this.heldAction = null;
       this.holdTimer = 0;
+      this.dragState = null;
       document.querySelectorAll('.forge-btn.is-pressed').forEach((el) => {
         el.classList.remove('is-pressed');
       });
