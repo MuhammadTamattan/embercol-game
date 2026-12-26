@@ -789,7 +789,19 @@
       ctx.lineTo(1244, target.y - geom.fy * 28);
       ctx.stroke();
 
-      // Alignment guide axis reticle extending slightly from aperture mouth
+      // Alignment guide axis reticle & angular tolerance arc extending from aperture mouth
+      const tolRad = (target.angleToleranceDeg * Math.PI) / 180;
+      const arcColor = isLit
+        ? 'rgba(255, 232, 110, 0.72)'
+        : (evalResult && evalResult.raysReached > 0 && !evalResult.angleValid)
+          ? 'rgba(255, 110, 62, 0.65)'
+          : 'rgba(217, 130, 54, 0.28)';
+      ctx.strokeStyle = arcColor;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(target.x, target.y, 44, target.facingAngle - tolRad, target.facingAngle + tolRad);
+      ctx.stroke();
+
       ctx.strokeStyle = isLit ? 'rgba(255, 228, 105, 0.55)' : 'rgba(217, 130, 54, 0.25)';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([6, 6]);
