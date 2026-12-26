@@ -181,6 +181,14 @@ body {
   left: 35%;
 }
 
+.hud-subtext.fit-ok {
+  color: #f6d57a;
+}
+
+.hud-subtext.fit-over {
+  color: #ff9c78;
+}
+
 .status-safe {
   color: #f3c46b;
 }

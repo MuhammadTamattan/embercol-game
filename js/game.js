@@ -91,7 +91,7 @@
       this.evalResult = this.physics.traceBeam(this.level, this.totalTime);
       this.setState('PLAYING');
       this.ui.setFeedback('COLLIMATOR READY — SELECT A RING & ALIGN BEAM', 'neutral');
-      this.ui.updateHUD(this.level, this.stats, this.selectedRingId);
+      this.ui.updateHUD(this.level, this.stats, this.selectedRingId, this.evalResult);
     }
 
     restartCurrentLevel() {
@@ -479,7 +479,7 @@
           this.totalTime
         );
 
-        this.ui.updateHUD(this.level, this.stats, this.selectedRingId);
+        this.ui.updateHUD(this.level, this.stats, this.selectedRingId, this.evalResult);
       } else if (
         this.state === 'PAUSED' ||
         this.state === 'LEVEL_COMPLETE' ||

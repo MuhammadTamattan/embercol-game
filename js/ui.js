@@ -40,6 +40,7 @@
         beamWidth: document.getElementById('hud-beam-width'),
         widthFill: document.getElementById('hud-width-fill'),
         apertureMarker: document.getElementById('hud-aperture-marker'),
+        widthStatus: document.getElementById('hud-width-status'),
         draftStatus: document.getElementById('hud-draft-status'),
         draftTimer: document.getElementById('hud-draft-timer'),
         timer: document.getElementById('hud-timer'),
@@ -381,7 +382,7 @@
       else if (tone === 'draft') banner.classList.add('feedback-draft');
     }
 
-    updateHUD(level, gameStats, selectedRingId) {
+    updateHUD(level, gameStats, selectedRingId, evalResult = null) {
       if (!level) return;
       this.hudEls.levelName.textContent = `${level.code}: ${level.name}`;
       this.hudEls.objective.textContent = level.objective;
@@ -408,6 +409,20 @@
 
       this.hudEls.widthFill.classList.remove('width-fit', 'width-over');
       this.hudEls.widthFill.classList.add(w <= ap ? 'width-fit' : 'width-over');
+
+      if (this.hudEls.widthStatus) {
+        this.hudEls.widthStatus.classList.remove('fit-ok', 'fit-over');
+        if (w <= ap) {
+          const angleNote = evalResult && evalResult.maxAngleErrDeg != null
+            ? ` · Δθ ${evalResult.maxAngleErrDeg.toFixed(1)}°`
+            : '';
+          this.hudEls.widthStatus.textContent = `FITS APERTURE${angleNote}`;
+          this.hudEls.widthStatus.classList.add('fit-ok');
+        } else {
+          this.hudEls.widthStatus.textContent = `TOO WIDE (+${w - ap} px)`;
+          this.hudEls.widthStatus.classList.add('fit-over');
+        }
+      }
 
       // Draft status (supports shared draftCycle or independent staggered draft timers)
       const Physics = global.EmberCollimator.Physics;
