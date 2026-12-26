@@ -173,6 +173,11 @@
       const moved = this.physics.propagateGearRotation(this.level.rings, this.selectedRingId, deltaRad);
       if (!moved.length) return;
 
+      for (let i = 0; i < moved.length; i++) {
+        moved[i].ring.lastRotDir = moved[i].delta >= 0 ? 1 : -1;
+        moved[i].ring.rotHintTimer = 0.55;
+      }
+
       if (countAdjustment) {
         this.stats.adjustments++;
       }
@@ -438,6 +443,13 @@
 
         if (this.surgeTimer > 0) {
           this.surgeTimer = Math.max(0, this.surgeTimer - dt);
+        }
+
+        for (let i = 0; i < this.level.rings.length; i++) {
+          const r = this.level.rings[i];
+          if (r.rotHintTimer > 0) {
+            r.rotHintTimer = Math.max(0, r.rotHintTimer - dt);
+          }
         }
 
         this.evalResult = this.physics.traceBeam(this.level, this.totalTime);

@@ -722,6 +722,34 @@
           ctx.stroke();
         }
 
+        // Coupled-gear directional torque arc indicator while actively turning
+        if (ring.rotHintTimer > 0 && ring.lastRotDir) {
+          const hintAlpha = Math.min(1, ring.rotHintTimer / 0.55) * 0.85;
+          const arcR = ring.radius + 21;
+          const dir = ring.lastRotDir;
+          ctx.strokeStyle = isSelected
+            ? `rgba(255, 232, 120, ${hintAlpha})`
+            : `rgba(255, 165, 65, ${hintAlpha})`;
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.lineWidth = 2.2;
+          const startA = -Math.PI * 0.68;
+          const endA = -Math.PI * 0.32;
+          ctx.beginPath();
+          ctx.arc(0, 0, arcR, startA, endA);
+          ctx.stroke();
+
+          const tipA = dir > 0 ? endA : startA;
+          const tx = Math.cos(tipA) * arcR;
+          const ty = Math.sin(tipA) * arcR;
+          const tangentA = tipA + dir * Math.PI * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(tx + Math.cos(tangentA) * 6, ty + Math.sin(tangentA) * 6);
+          ctx.lineTo(tx + Math.cos(tangentA + 2.4) * 5, ty + Math.sin(tangentA + 2.4) * 5);
+          ctx.lineTo(tx + Math.cos(tangentA - 2.4) * 5, ty + Math.sin(tangentA - 2.4) * 5);
+          ctx.closePath();
+          ctx.fill();
+        }
+
         ctx.restore();
 
         // Central Cinder-Hearth Mirror Blade (in world coords from geom)
