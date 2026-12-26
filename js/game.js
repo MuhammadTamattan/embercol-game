@@ -403,6 +403,13 @@
               }
             }
           }
+          if (this.evalResult.isAligned) {
+            this.particles.emitTargetIntake(
+              this.level.target.x,
+              this.level.target.y,
+              this.level.target.facingAngle
+            );
+          }
         }
       } else {
         // Menu animated forge ambient sparks & smoke

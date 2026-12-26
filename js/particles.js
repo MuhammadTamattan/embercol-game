@@ -215,6 +215,31 @@
       );
     }
 
+    emitTargetIntake(targetX, targetY, facingAngle) {
+      if (Math.random() > this.qualityScale * 0.75) return;
+      const inDx = -Math.cos(facingAngle);
+      const inDy = -Math.sin(facingAngle);
+      const px = -inDy;
+      const py = inDx;
+      const offset = (Math.random() - 0.5) * (targetX ? 18 : 14);
+      const sx = targetX - inDx * 26 + px * offset;
+      const sy = targetY - inDy * 26 + py * offset;
+      const speed = 95 + Math.random() * 65;
+      this.spawn(
+        'beam',
+        sx,
+        sy,
+        inDx * speed,
+        inDy * speed,
+        1.8 + Math.random() * 1.4,
+        0.26 + Math.random() * 0.18,
+        '#fff6b0',
+        0,
+        0,
+        0.98
+      );
+    }
+
     emitVictoryBurst(x, y) {
       const scaled = Math.max(16, Math.round(48 * this.qualityScale));
       const goldSet = ['#fff6b8', '#ffd35c', '#ff9f2e', '#ffe985'];
