@@ -306,6 +306,30 @@
       });
     }
 
+    playDraftGust() {
+      if (!this._canPlaySfx() || !this.noiseBuffer) return;
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(520, now);
+      filter.frequency.exponentialRampToValueAtTime(190, now + 0.55);
+      filter.Q.setValueAtTime(1.8, now);
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      src.start(now);
+      src.stop(now + 0.62);
+    }
+
     playLevelComplete() {
       if (!this._canPlaySfx()) return;
       const now = this.ctx.currentTime;

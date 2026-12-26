@@ -294,6 +294,7 @@
           } else if (dc.state === 'WARNING') {
             dc.state = 'ACTIVE';
             dc.timer = dc.activeDuration;
+            this.audio.playDraftGust();
             this.ui.setFeedback('CHARCOAL DRAFT ACTIVE — BEAM PATH UNSTABLE', 'draft');
           } else {
             dc.state = 'SAFE';
@@ -362,6 +363,7 @@
         this.audio.playDraftWarning();
         this.ui.setFeedback('CHARCOAL DRAFT APPROACHING', 'draft');
       } else if (enteredActive) {
+        this.audio.playDraftGust();
         this.ui.setFeedback('CHARCOAL DRAFT ACTIVE — BEAM PATH UNSTABLE', 'draft');
       } else if (anyJustCleared && !anyStillHazard) {
         this.ui.setFeedback('DRAFT CLEARED — AIR STEADY FOR ALIGNMENT', 'neutral');
