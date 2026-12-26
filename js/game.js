@@ -99,6 +99,11 @@
       this.startLevel(this.level.id);
     }
 
+    toggleAudio() {
+      const btn = document.getElementById('btn-audio-toggle');
+      if (btn) btn.click();
+    }
+
     handleEscape() {
       if (this.state === 'PLAYING' && !this.pendingCompletion) {
         this.setState('PAUSED');

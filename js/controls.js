@@ -45,6 +45,28 @@
           return;
         }
 
+        if (code === 'KeyP' && !e.repeat && (this.game.state === 'PLAYING' || this.game.state === 'PAUSED')) {
+          e.preventDefault();
+          this.game.handleEscape();
+          return;
+        }
+
+        if (code === 'KeyM' && !e.repeat) {
+          e.preventDefault();
+          this.game.toggleAudio();
+          return;
+        }
+
+        if (code === 'Enter' && !e.repeat && this.game.state === 'LEVEL_COMPLETE') {
+          const activeTag = document.activeElement && document.activeElement.tagName;
+          if (activeTag !== 'BUTTON') {
+            e.preventDefault();
+            const nextBtn = document.getElementById('lc-continue-btn');
+            if (nextBtn) nextBtn.click();
+          }
+          return;
+        }
+
         if (this.game.state !== 'PLAYING') return;
 
         if (code === 'KeyR' && !e.repeat) {
