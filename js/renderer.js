@@ -567,23 +567,26 @@
       }
     }
 
-    _drawEmitter(ctx, level, time) {
+    _drawEmitter(ctx, level, time, surgeTimer = 0) {
       const { emitter, beamWidth, minBeamWidth, maxBeamWidth } = level;
       ctx.save();
       ctx.translate(emitter.x, emitter.y);
       ctx.rotate(emitter.angle);
 
-      // Glowing hearth chamber behind nozzle
+      // Glowing hearth chamber behind nozzle (radiance scales with narrower slit focus & surge)
       const normW = (beamWidth - minBeamWidth) / (maxBeamWidth - minBeamWidth);
+      const focusFactor = 1 - normW;
+      const surgeBoost = Math.min(1, surgeTimer / 1.0);
       const halfAperture = beamWidth * 0.5;
+      const glowR = 52 + focusFactor * 16 + surgeBoost * 24;
 
-      const glow = ctx.createRadialGradient(8, 0, 4, 8, 0, 52);
-      glow.addColorStop(0, 'rgba(255, 220, 120, 0.75)');
-      glow.addColorStop(0.6, 'rgba(255, 120, 24, 0.25)');
+      const glow = ctx.createRadialGradient(8, 0, 4, 8, 0, glowR);
+      glow.addColorStop(0, `rgba(255, 232, 145, ${0.72 + focusFactor * 0.22 + surgeBoost * 0.06})`);
+      glow.addColorStop(0.55, `rgba(255, 130, 28, ${0.24 + focusFactor * 0.16 + surgeBoost * 0.2})`);
       glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(8, 0, 52, 0, Math.PI * 2);
+      ctx.arc(8, 0, glowR, 0, Math.PI * 2);
       ctx.fill();
 
       // Bronze emitter barrel housing
@@ -599,11 +602,11 @@
       ctx.fill();
       ctx.stroke();
 
-      // Glowing ember core window
-      const pulse = 0.85 + Math.sin(time * 8) * 0.15;
-      ctx.fillStyle = `rgba(255, 195, 70, ${pulse})`;
+      // Glowing ember core window (brighter & tighter white-hot core when focused)
+      const pulse = 0.85 + Math.sin(time * (8 + focusFactor * 6)) * 0.15;
+      ctx.fillStyle = `rgba(255, ${Math.round(195 + focusFactor * 50)}, ${Math.round(70 + focusFactor * 110)}, ${pulse})`;
       ctx.beginPath();
-      ctx.arc(-8, 0, 13, 0, Math.PI * 2);
+      ctx.arc(-8, 0, 12 + focusFactor * 2 + surgeBoost * 3, 0, Math.PI * 2);
       ctx.fill();
 
       // Adjustable collimator shutter jaws showing beamWidth visually!
@@ -1033,7 +1036,7 @@
       this._drawCoupledLinks(ctx, level.rings, uiState.selectedRingId, time);
 
       // Emitter, Collimator Rings, Target Aperture
-      this._drawEmitter(ctx, level, time);
+      this._drawEmitter(ctx, level, time, uiState.surgeTimer);
       this._drawTargetAperture(ctx, level, evalResult, uiState.surgeTimer, time);
       this._drawCollimatorRings(ctx, level.rings, uiState.selectedRingId, uiState.hoveredRingId, time);
 
