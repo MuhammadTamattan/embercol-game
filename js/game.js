@@ -21,6 +21,7 @@
 
       this.selectedRingId = null;
       this.hoveredRingId = null;
+      this.lastCompletedLevelId = 1;
 
       this.totalTime = 0;
       this.surgeTimer = 0;
@@ -261,40 +262,92 @@
     }
 
     _updateDraftCycle(dt) {
-      if (!this.level || !this.level.draftCycle) return;
-      const dc = this.level.draftCycle;
-      dc.timer -= dt;
+      if (!this.level || !this.level.drafts || !this.level.drafts.length) return;
 
-      if (dc.timer <= 0) {
-        if (dc.state === 'SAFE') {
-          dc.state = 'WARNING';
-          dc.timer = dc.warningDuration;
-          this.audio.playDraftWarning();
-          this.ui.setFeedback('CHARCOAL DRAFT APPROACHING', 'draft');
-        } else if (dc.state === 'WARNING') {
-          dc.state = 'ACTIVE';
-          dc.timer = dc.activeDuration;
-          this.ui.setFeedback('CHARCOAL DRAFT ACTIVE — BEAM PATH UNSTABLE', 'draft');
-        } else {
-          dc.state = 'SAFE';
-          dc.timer = dc.safeDuration;
-          this.ui.setFeedback('DRAFT CLEARED — AIR STEADY FOR ALIGNMENT', 'neutral');
+      if (this.level.draftCycle) {
+        const dc = this.level.draftCycle;
+        dc.timer -= dt;
+
+        if (dc.timer <= 0) {
+          if (dc.state === 'SAFE') {
+            dc.state = 'WARNING';
+            dc.timer = dc.warningDuration;
+            this.audio.playDraftWarning();
+            this.ui.setFeedback('CHARCOAL DRAFT APPROACHING', 'draft');
+          } else if (dc.state === 'WARNING') {
+            dc.state = 'ACTIVE';
+            dc.timer = dc.activeDuration;
+            this.ui.setFeedback('CHARCOAL DRAFT ACTIVE — BEAM PATH UNSTABLE', 'draft');
+          } else {
+            dc.state = 'SAFE';
+            dc.timer = dc.safeDuration;
+            this.ui.setFeedback('DRAFT CLEARED — AIR STEADY FOR ALIGNMENT', 'neutral');
+          }
         }
+
+        for (let i = 0; i < this.level.drafts.length; i++) {
+          const d = this.level.drafts[i];
+          if (d.state !== dc.state) {
+            d.state = dc.state;
+            d.phaseTime = 0;
+          } else {
+            d.phaseTime += dt;
+          }
+          if (d.state === 'ACTIVE') {
+            this.particles.emitDraftCloud(d.ventX, d.y + 16, d.w * 0.72, 1);
+            this.particles.emitDraftCloud(d.ventX, d.y + d.h * 0.35, d.w * 0.72, 1);
+          }
+        }
+        return;
       }
+
+      // Staggered independent per-vent draft timers (Levels 3-5)
+      let enteredWarn = false;
+      let enteredActive = false;
+      let anyStillHazard = false;
+      let anyJustCleared = false;
 
       for (let i = 0; i < this.level.drafts.length; i++) {
         const d = this.level.drafts[i];
-        if (d.state !== dc.state) {
-          d.state = dc.state;
-          d.phaseTime = 0;
-        } else {
-          d.phaseTime += dt;
+        if (!d.cycle) continue;
+        d.timer -= dt;
+        d.phaseTime += dt;
+
+        if (d.timer <= 0) {
+          if (d.state === 'SAFE') {
+            d.state = 'WARNING';
+            d.timer = d.cycle.warningDuration;
+            d.phaseTime = 0;
+            enteredWarn = true;
+          } else if (d.state === 'WARNING') {
+            d.state = 'ACTIVE';
+            d.timer = d.cycle.activeDuration;
+            d.phaseTime = 0;
+            enteredActive = true;
+          } else {
+            d.state = 'SAFE';
+            d.timer = d.cycle.safeDuration;
+            d.phaseTime = 0;
+            anyJustCleared = true;
+          }
         }
 
+        if (d.state === 'WARNING' || d.state === 'ACTIVE') {
+          anyStillHazard = true;
+        }
         if (d.state === 'ACTIVE') {
           this.particles.emitDraftCloud(d.ventX, d.y + 16, d.w * 0.72, 1);
           this.particles.emitDraftCloud(d.ventX, d.y + d.h * 0.35, d.w * 0.72, 1);
         }
+      }
+
+      if (enteredWarn) {
+        this.audio.playDraftWarning();
+        this.ui.setFeedback('CHARCOAL DRAFT APPROACHING', 'draft');
+      } else if (enteredActive) {
+        this.ui.setFeedback('CHARCOAL DRAFT ACTIVE — BEAM PATH UNSTABLE', 'draft');
+      } else if (anyJustCleared && !anyStillHazard) {
+        this.ui.setFeedback('DRAFT CLEARED — AIR STEADY FOR ALIGNMENT', 'neutral');
       }
     }
 
@@ -337,7 +390,8 @@
     _computeEfficiency() {
       // Base 100%, small penalty for extra failed tests & excessive idle time
       const extraTests = Math.max(0, this.stats.tests - 1);
-      const timeBudget = this.level.id === 1 ? 45 : 95;
+      const budgets = { 1: 45, 2: 95, 3: 110, 4: 125, 5: 145 };
+      const timeBudget = budgets[this.level.id] || 95;
       const overtime = Math.max(0, this.stats.elapsed - timeBudget);
       const score = 100 - extraTests * 8 - Math.floor(overtime * 0.25);
       return Math.max(40, Math.min(100, score));
@@ -351,10 +405,11 @@
         adjustments: this.stats.adjustments,
         efficiency
       };
+      this.lastCompletedLevelId = this.level.id;
       this.ui.recordLevelCompletion(this.level.id, summary);
       this.audio.playLevelComplete();
       this.pendingCompletion = false;
-      this.setState(this.level.id === 1 ? 'LEVEL_COMPLETE' : 'GAME_COMPLETE');
+      this.setState(this.level.id < 5 ? 'LEVEL_COMPLETE' : 'GAME_COMPLETE');
     }
 
     _tick(now) {
