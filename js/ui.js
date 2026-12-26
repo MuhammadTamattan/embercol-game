@@ -71,17 +71,51 @@
       };
     }
 
+    _sanitizeSaveData(parsed) {
+      const fallback = this._defaultSave();
+      if (!parsed || typeof parsed !== 'object') return fallback;
+
+      const bestStats = {};
+      let highestCompleted = 0;
+      const rawStats = parsed.bestStats && typeof parsed.bestStats === 'object' ? parsed.bestStats : {};
+      for (let id = 1; id <= 5; id++) {
+        const entry = rawStats[id];
+        if (entry && typeof entry === 'object' && isFinite(Number(entry.time)) && isFinite(Number(entry.efficiency))) {
+          bestStats[id] = {
+            time: Math.max(0, Number(entry.time)),
+            tests: Math.max(1, Math.round(Number(entry.tests) || 1)),
+            adjustments: Math.max(0, Math.round(Number(entry.adjustments) || 0)),
+            efficiency: Math.max(40, Math.min(100, Math.round(Number(entry.efficiency))))
+          };
+          highestCompleted = id;
+        } else {
+          bestStats[id] = null;
+        }
+      }
+
+      const rawUnlocked = Math.max(1, Math.min(5, Math.round(Number(parsed.unlockedLevel) || 1)));
+      const migratedUnlocked = highestCompleted > 0 ? Math.min(5, Math.max(rawUnlocked, highestCompleted + 1)) : rawUnlocked;
+
+      const rawSettings = parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {};
+      const quality = ['high', 'medium', 'low'].includes(rawSettings.quality) ? rawSettings.quality : 'high';
+
+      return {
+        unlockedLevel: migratedUnlocked,
+        bestStats,
+        settings: {
+          sfx: rawSettings.sfx !== false,
+          music: rawSettings.music !== false,
+          quality
+        }
+      };
+    }
+
     _loadSaveData() {
       const fallback = this._defaultSave();
       try {
         const raw = global.localStorage.getItem(STORAGE_KEY);
         if (!raw) return fallback;
-        const parsed = JSON.parse(raw);
-        return {
-          unlockedLevel: Math.max(1, Math.min(5, Number(parsed.unlockedLevel) || 1)),
-          bestStats: Object.assign({ 1: null, 2: null, 3: null, 4: null, 5: null }, parsed.bestStats || {}),
-          settings: Object.assign(fallback.settings, parsed.settings || {})
-        };
+        return this._sanitizeSaveData(JSON.parse(raw));
       } catch (err) {
         return fallback;
       }
